@@ -1,0 +1,197 @@
+/**
+ * Styles partagés des listes de paramétrage (barre d’outils, tableau).
+ * Densité compacte pour afficher plus de lignes sans scroll excessif.
+ *
+ * Alignement toolbar : `flex-end` pour caler les boutons sur la hauteur
+ * du champ (le label « Rechercher » reste au-dessus, hors ligne des contrôles).
+ */
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.55rem 0.75rem;
+  margin-bottom: 0.65rem;
+}
+
+.search {
+  flex: 1 1 12rem;
+  min-width: 10rem;
+}
+
+.checkboxLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.8125rem;
+  color: var(--sterio-text-muted);
+  cursor: pointer;
+  user-select: none;
+  /* Aligne la case à cocher sur la ligne des boutons. */
+  min-height: var(--sterio-control-height);
+}
+
+.tableWrap {
+  overflow-x: auto;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+}
+
+.th {
+  text-align: left;
+  padding: 0.45rem 0.55rem;
+  font-weight: 600;
+  color: var(--sterio-text-muted);
+  border-bottom: 1px solid color-mix(in srgb, var(--sterio-shadow-dark) 55%, transparent);
+  white-space: nowrap;
+}
+
+.sortButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  padding: 0;
+  border: none;
+  background: transparent;
+  font: inherit;
+  font-weight: 600;
+  color: inherit;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.sortButton:hover {
+  color: var(--sterio-text);
+}
+
+.sortButton:focus-visible {
+  outline: 2px solid var(--sterio-accent);
+  outline-offset: 2px;
+  border-radius: var(--sterio-radius-sm);
+}
+
+.td {
+  padding: 0.5rem 0.55rem;
+  vertical-align: middle;
+  border-bottom: 1px solid color-mix(in srgb, var(--sterio-shadow-dark) 35%, transparent);
+}
+
+.rowArchived {
+  opacity: 0.62;
+}
+
+.rowArchived .nameCell {
+  text-decoration: line-through;
+  text-decoration-color: color-mix(in srgb, var(--sterio-text-muted) 50%, transparent);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+}
+
+.empty {
+  padding: 1.5rem 1rem;
+  text-align: center;
+  color: var(--sterio-text-muted);
+  line-height: 1.45;
+  border-radius: var(--sterio-radius-md);
+  background: color-mix(in srgb, var(--sterio-shadow-dark) 12%, var(--sterio-surface));
+  box-shadow: var(--sterio-shadow-inset);
+}
+
+.error {
+  padding: 0.55rem 0.75rem;
+  margin-bottom: 0.65rem;
+  border-radius: var(--sterio-radius-md);
+  color: var(--sterio-danger);
+  background: color-mix(in srgb, var(--sterio-danger) 12%, var(--sterio-bg));
+  box-shadow: var(--sterio-shadow-inset);
+}
+
+.sortIndicator {
+  margin-left: 0.2rem;
+  font-size: 0.75rem;
+}
+
+.nameCell {
+  font-weight: 600;
+}
+
+/**
+ * Empilement en « cartes » sous 720 px : chaque ligne devient un bloc
+ * neumorphique. Les cellules exposent leur libellé via `data-label`.
+ */
+@media (max-width: 720px) {
+  .table thead {
+    display: none;
+  }
+
+  .table,
+  .table tbody,
+  .table tr,
+  .table td {
+    display: block;
+    width: 100%;
+  }
+
+  .table tr {
+    margin-bottom: 0.55rem;
+    padding: 0.65rem 0.75rem;
+    border-radius: var(--sterio-radius-md);
+    background: var(--sterio-surface);
+    box-shadow: var(--sterio-shadow-raised-sm);
+  }
+
+  .table td {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 0.55rem;
+    padding: 0.25rem 0;
+    border-bottom: none;
+    min-width: 0;
+  }
+
+  .table td::before {
+    content: attr(data-label);
+    flex: 0 0 40%;
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--sterio-text-muted);
+  }
+
+  .table td:last-child {
+    padding-top: 0.5rem;
+    margin-top: 0.2rem;
+    border-top: 1px solid color-mix(in srgb, var(--sterio-shadow-dark) 40%, transparent);
+  }
+
+  /*
+   * Cellule Actions : libellé au-dessus, liens/boutons sur une seule ligne
+   * (évite l’empilement vertical forcé par le layout label 40% / contenu 60 %).
+   */
+  .table td[data-label='Actions'] {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.35rem;
+  }
+
+  .table td[data-label='Actions']::before {
+    flex: none;
+    width: auto;
+    max-width: none;
+  }
+
+  .table td[data-label='Actions'] .actions {
+    flex-wrap: nowrap;
+    justify-content: flex-start;
+    width: 100%;
+    min-width: 0;
+  }
+}

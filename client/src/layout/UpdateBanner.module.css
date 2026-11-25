@@ -1,0 +1,48 @@
+/**
+ * Bandeau de mise à jour — discret, sur toutes les pages.
+ * Pas une alerte : la couleur de danger n’est pas utilisée.
+ */
+
+.banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem 1rem;
+  margin: 0 0 1rem;
+  padding: 0.7rem 0.95rem;
+  border-radius: var(--sterio-radius-md);
+  background: var(--sterio-secondary);
+  color: var(--sterio-text);
+  box-shadow: var(--sterio-shadow-raised-sm);
+}
+
+.label {
+  margin: 0;
+  font-size: 0.875rem;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.download {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--sterio-control-height);
+  padding: 0.4rem 0.9rem;
+  border-radius: var(--sterio-radius-md);
+  background: var(--sterio-surface);
+  color: var(--sterio-accent-strong);
+  font-weight: 700;
+  box-shadow: var(--sterio-shadow-raised-sm);
+  text-decoration: none;
+}
+
+.download:hover {
+  color: var(--sterio-accent);
+}
+
+.download:focus-visible {
+  outline: 2px solid var(--sterio-accent);
+  outline-offset: 2px;
+}

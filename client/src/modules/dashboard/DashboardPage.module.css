@@ -1,0 +1,251 @@
+/**
+ * Styles du tableau de bord (PRD §6.1) — statistiques, filtres, liste des cycles.
+ */
+
+.headerRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.statsGrid {
+  display: grid;
+  gap: 0.75rem;
+  grid-template-columns: 1fr;
+}
+
+@media (min-width: 640px) {
+  .statsGrid {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.statCard {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.statValue {
+  font-size: 1.65rem;
+  font-weight: 700;
+  color: var(--sterio-accent);
+  line-height: 1.1;
+}
+
+.statLabel {
+  font-size: 0.875rem;
+  color: var(--sterio-text-muted);
+  font-weight: 600;
+}
+
+.filters {
+  display: grid;
+  gap: 0.55rem 0.75rem;
+  grid-template-columns: 1fr;
+  /* Les enfants (dont type=date) doivent pouvoir se rétrécir. */
+  min-width: 0;
+}
+
+.filters > * {
+  min-width: 0;
+}
+
+@media (min-width: 720px) {
+  .filters {
+    grid-template-columns: 1fr 1fr 1fr;
+  }
+}
+
+.filterActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+  align-items: flex-end;
+  margin-top: 0.85rem;
+}
+
+.selectField {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.selectLabel {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--sterio-text-muted);
+}
+
+.select {
+  appearance: none;
+  border: none;
+  border-radius: var(--sterio-radius-md);
+  background: var(--sterio-input);
+  box-shadow: var(--sterio-shadow-inset);
+  color: var(--sterio-text);
+  font: inherit;
+  padding: 0.5rem 0.7rem;
+  min-height: var(--sterio-control-height);
+  box-sizing: border-box;
+}
+
+.select:focus-visible {
+  outline: 2px solid var(--sterio-accent);
+  outline-offset: 2px;
+}
+
+.statusBadge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.2rem 0.65rem;
+  border-radius: var(--sterio-radius-pill);
+  font-size: 0.75rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.statusConforme {
+  background: color-mix(in srgb, var(--sterio-success) 20%, var(--sterio-surface));
+  color: var(--sterio-success);
+}
+
+.statusNonConforme {
+  background: color-mix(in srgb, var(--sterio-danger) 20%, var(--sterio-surface));
+  color: var(--sterio-danger);
+}
+
+.statusTest {
+  background: color-mix(in srgb, var(--sterio-neutral) 25%, var(--sterio-surface));
+  color: var(--sterio-neutral);
+}
+
+.attachIndicator {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: var(--sterio-radius-sm);
+  background: color-mix(in srgb, var(--sterio-accent) 18%, var(--sterio-surface));
+  color: var(--sterio-accent);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.attachEmpty {
+  color: var(--sterio-text-muted);
+}
+
+.rowActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  min-width: 0;
+}
+
+.linkButton {
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--sterio-accent);
+  background: none;
+  border: none;
+  padding: 0.25rem 0.35rem;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.linkButton:hover {
+  color: var(--sterio-accent-strong);
+}
+
+.linkButton:focus-visible {
+  outline: 2px solid var(--sterio-accent);
+  outline-offset: 2px;
+  border-radius: var(--sterio-radius-sm);
+}
+
+/**
+ * Sur le layout « cartes » mobile (≤ 720 px), garder les 3 liens Actions
+ * sur une seule ligne maintenant que la cellule prend toute la largeur.
+ */
+@media (max-width: 720px) {
+  .rowActions {
+    flex-wrap: nowrap;
+    width: 100%;
+  }
+
+  .linkButton {
+    flex: 0 0 auto;
+    white-space: nowrap;
+    padding: 0.25rem 0.2rem;
+  }
+}
+
+.pagination {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.55rem;
+  margin-top: 0.65rem;
+}
+
+.paginationInfo {
+  font-size: 0.875rem;
+  color: var(--sterio-text-muted);
+}
+
+.paginationButtons {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.emptyState {
+  text-align: center;
+  padding: 1.35rem 0.85rem;
+  color: var(--sterio-text-muted);
+  line-height: 1.45;
+}
+
+.emptyTitle {
+  margin: 0 0 0.35rem;
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--sterio-text);
+}
+
+.error {
+  color: var(--sterio-danger);
+  margin: 0;
+}
+
+.cycleLink {
+  color: inherit;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.cycleLink:hover {
+  color: var(--sterio-accent);
+  text-decoration: underline;
+}
+
+.backupAlert {
+  margin: 0;
+  padding: 0.75rem 1rem;
+  border-radius: var(--sterio-radius-md);
+  background: color-mix(in srgb, var(--sterio-danger) 14%, var(--sterio-surface));
+  color: var(--sterio-text);
+  box-shadow: var(--sterio-shadow-raised-sm);
+  line-height: 1.45;
+}
+
+.backupAlertLink {
+  color: var(--sterio-accent-strong);
+  font-weight: 700;
+}

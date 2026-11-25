@@ -1,0 +1,167 @@
+/**
+ * Styles du module Dossiers de traçabilité.
+ */
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.success {
+  margin: 0;
+  padding: 0.65rem 0.85rem;
+  border-radius: var(--sterio-radius-md);
+  background: color-mix(in srgb, var(--sterio-success) 18%, var(--sterio-bg));
+  color: var(--sterio-text);
+  font-size: 0.9rem;
+}
+
+.error {
+  margin: 0;
+  color: var(--sterio-danger, #a05a5a);
+  font-size: 0.9rem;
+}
+
+.pagination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  margin-top: 0.75rem;
+}
+
+.paginationInfo {
+  font-size: 0.85rem;
+  color: var(--sterio-text-muted);
+}
+
+/* --- Wizard création --- */
+
+.steps {
+  display: flex;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  margin-bottom: 0.25rem;
+  font-size: 0.85rem;
+  color: var(--sterio-text-muted);
+}
+
+.stepActive {
+  color: var(--sterio-text);
+  font-weight: 700;
+}
+
+.searchWrap {
+  position: relative;
+}
+
+.suggestions {
+  list-style: none;
+  margin: 0.35rem 0 0;
+  padding: 0.35rem 0;
+  position: absolute;
+  z-index: 5;
+  left: 0;
+  right: 0;
+  max-height: 14rem;
+  overflow-y: auto;
+  background: var(--sterio-bg);
+  border-radius: var(--sterio-radius-md);
+  box-shadow: var(--sterio-shadow-out);
+}
+
+.suggestionBtn {
+  display: block;
+  width: 100%;
+  text-align: left;
+  padding: 0.55rem 0.85rem;
+  border: none;
+  background: transparent;
+  color: var(--sterio-text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.suggestionBtn:hover,
+.suggestionBtn:focus-visible {
+  background: color-mix(in srgb, var(--sterio-accent) 16%, transparent);
+  outline: none;
+}
+
+.suggestionId {
+  display: block;
+  font-weight: 600;
+  font-size: 0.875rem;
+}
+
+.suggestionMeta {
+  display: block;
+  font-size: 0.75rem;
+  color: var(--sterio-text-muted);
+  margin-top: 0.15rem;
+}
+
+.selectedList {
+  list-style: none;
+  margin: 0.75rem 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.selectedItem {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.55rem 0.75rem;
+  border-radius: var(--sterio-radius-md);
+  box-shadow: var(--sterio-shadow-in);
+}
+
+.selectedInfo {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  min-width: 0;
+}
+
+.formGrid {
+  display: grid;
+  gap: 0.85rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(12rem, 100%), 1fr));
+  min-width: 0;
+}
+
+.formGrid > * {
+  min-width: 0;
+}
+
+.formActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+  margin-top: 1rem;
+}
+
+.recap {
+  margin-top: 1rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid color-mix(in srgb, var(--sterio-shadow-dark) 40%, transparent);
+}
+
+.recapTitle {
+  margin: 0 0 0.45rem;
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--sterio-text);
+}
+
+.warning {
+  margin: 0.5rem 0 0;
+  font-size: 0.875rem;
+  color: var(--sterio-danger, #a05a5a);
+}

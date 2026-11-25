@@ -1,0 +1,38 @@
+# Dépendances
+node_modules/
+
+# Outils locaux (Node embarqué pour le développement agent)
+.tools/
+
+# Données locales (base et pièces jointes). Ce dossier est ignoré.
+data/
+
+# Artefacts de compilation
+dist/
+*.tsbuildinfo
+
+# Coquille Electron : bundle, app empaquetée, captures de bout en bout
+desktop/pack/
+release/
+e2e-results/
+
+# Filet : l'application ne lit pas de fichier .env
+.env
+.env.local
+.env.*.local
+
+# Journaux et caches
+*.log
+npm-debug.log*
+.DS_Store
+.cache/
+.vite/
+coverage/
+
+# IDE
+.idea/
+.vscode/*
+!.vscode/extensions.json
+
+# Drizzle (métadonnées locales éventuelles)
+drizzle/meta/_journal.json.bak

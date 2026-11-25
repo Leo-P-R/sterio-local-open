@@ -1,0 +1,34 @@
+{
+  "name": "sterio-local",
+  "version": "1.0.0",
+  "private": true,
+  "license": "AGPL-3.0-only",
+  "description": "Stério — traçabilité de la stérilisation, application locale mono-cabinet",
+  "workspaces": [
+    "client",
+    "server",
+    "shared",
+    "desktop"
+  ],
+  "scripts": {
+    "prepare": "npm run build -w @sterio/shared",
+    "dev": "npm run build -w @sterio/shared && concurrently -n server,client -c blue,green \"npm run dev -w @sterio/server\" \"npm run dev -w @sterio/client\"",
+    "build": "npm run build -w @sterio/shared && npm run build -w @sterio/server && npm run build -w @sterio/client",
+    "start": "npm run start -w @sterio/server -- --with-client",
+    "lint": "npm run build -w @sterio/shared && npm run lint -w @sterio/shared && npm run lint -w @sterio/server && npm run lint -w @sterio/client && npm run lint -w @sterio/desktop",
+    "test": "npm run test -w @sterio/server && npm run test -w @sterio/desktop",
+    "test:e2e": "playwright test -c e2e/playwright.config.ts",
+    "desktop": "npm run build -w @sterio/shared && npm run build -w @sterio/client && npm run bundle -w @sterio/desktop && electron desktop/pack/main.cjs",
+    "pack": "npm run build -w @sterio/shared && npm run build -w @sterio/client && npm run bundle -w @sterio/desktop && npm run dist -w @sterio/desktop",
+    "pack:appx": "node desktop/scripts/dist.mjs --appx-check && npm run build -w @sterio/shared && npm run build -w @sterio/client && npm run bundle -w @sterio/desktop && npm run dist:appx -w @sterio/desktop",
+    "db:generate": "npm run db:generate -w @sterio/server"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.65.1",
+    "concurrently": "^9.1.2",
+    "typescript": "^5.8.2"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

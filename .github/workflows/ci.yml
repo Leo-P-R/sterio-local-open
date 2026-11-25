@@ -1,0 +1,199 @@
+# CI Stério local — lint, tests, build, puis smoke HTTP.
+# Pas de service de base. Aucun secret.
+
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ci:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+
+    steps:
+      - name: Récupérer le dépôt
+        uses: actions/checkout@v4
+
+      - name: Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+
+      - name: Installer les dépendances
+        run: npm ci
+        env:
+          # Les tests de bout en bout pilotent l’app empaquetée, pas Chromium.
+          PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: "1"
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Tests
+        run: npm test
+
+      - name: Build
+        run: npm run build
+
+      - name: Smoke HTTP
+        run: |
+          set -euo pipefail
+          DATA="$(mktemp -d)"
+          node server/dist/index.js --with-client --data-dir "$DATA" --port 3001 &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true' EXIT
+
+          echo "Attente de /api/health (60 s maximum)…"
+          ready=0
+          for _ in $(seq 1 60); do
+            if curl -sf "http://127.0.0.1:3001/api/health" | grep -q "status"; then
+              ready=1
+              break
+            fi
+            sleep 1
+          done
+          if [[ "$ready" -ne 1 ]]; then
+            echo "Échec : /api/health ne contient pas status après 60 s." >&2
+            exit 1
+          fi
+
+          code="$(curl -sS -o /tmp/sterio-ci-device.json -w "%{http_code}" \
+            -X POST "http://127.0.0.1:3001/api/devices" \
+            -H "Content-Type: application/json" \
+            --data '{"name":"Turbine CI","dluDays":90}')"
+          if [[ "$code" != "201" ]]; then
+            echo "Échec : POST /api/devices a renvoyé HTTP ${code}." >&2
+            cat /tmp/sterio-ci-device.json >&2 || true
+            exit 1
+          fi
+
+          curl -sf "http://127.0.0.1:3001/api/devices" | grep -q "Turbine CI"
+          echo "Smoke OK : dispositif créé puis relu."
+
+  # Application empaquetée, sur les trois systèmes.
+  # macOS : DMG universel signé ad hoc ; les tests pilotent l’app du DMG.
+  # Windows et Linux : dossier seulement. Le paquet appx a son propre job.
+  e2e:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 70
+
+    steps:
+      - name: Récupérer le dépôt
+        uses: actions/checkout@v4
+
+      - name: Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+
+      - name: Bibliothèques graphiques
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb libnotify4 libnss3 libxss1 libxtst6 libxkbcommon0 libgbm1 libdrm2 libxcomposite1 libxdamage1 libxfixes3 libxrandr2 libpango-1.0-0 libcairo2
+          sudo apt-get install -y libgtk-3-0t64 libasound2t64 libatk-bridge2.0-0t64 libcups2t64 \
+            || sudo apt-get install -y libgtk-3-0 libasound2 libatk-bridge2.0-0 libcups2
+
+      - name: Installer les dépendances
+        run: npm ci
+        env:
+          PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: "1"
+
+      - name: Empaqueter
+        run: npm run pack
+        env:
+          # dist.mjs la pose aussi. Elle empêche la recherche d’un certificat.
+          # L’identité ad hoc « - » reste dans la configuration macOS.
+          CSC_IDENTITY_AUTO_DISCOVERY: "false"
+
+      - name: Taille de l’application
+        run: node -e "const fs=require('fs'); const p='e2e-results/pack-report.json'; console.log(fs.existsSync(p)?fs.readFileSync(p,'utf8'):'rapport absent');"
+
+      # Le volume reste monté pendant les tests : ils lancent l’app du DMG.
+      # L’étape « Détacher le DMG » le ferme ensuite, y compris en cas d’échec.
+      - name: Monter le DMG et vérifier la signature ad hoc
+        if: runner.os == 'macOS'
+        run: |
+          set -euo pipefail
+          bash desktop/scripts/verify-mac-dmg.sh --keep release/Sterio-mac-universal.dmg >> "$GITHUB_ENV"
+
+      - name: Tests de bout en bout
+        if: runner.os != 'Linux'
+        run: npm run test:e2e
+
+      - name: Tests de bout en bout sous xvfb
+        if: runner.os == 'Linux'
+        run: xvfb-run --auto-servernum --server-args="-screen 0 1400x900x24" npm run test:e2e
+
+      - name: Détacher le DMG
+        if: always() && runner.os == 'macOS'
+        run: |
+          set -euo pipefail
+          mount="${STERIO_DMG_MOUNT:-}"
+          if [[ -z "$mount" ]]; then
+            echo "Pas de volume à détacher."
+            exit 0
+          fi
+          hdiutil detach "$mount" || hdiutil detach -force "$mount" || echo "Volume déjà détaché : ${mount}"
+
+      - name: Démarrage à froid
+        if: always()
+        run: node -e "const fs=require('fs'); const p='e2e-results/cold-start.json'; console.log(fs.existsSync(p)?fs.readFileSync(p,'utf8'):'mesure absente');"
+
+      - name: Captures et mesures
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-${{ runner.os }}
+          path: e2e-results/
+          if-no-files-found: ignore
+
+  # Paquet Microsoft Store, non signé. Une copie est signée le temps
+  # du test, avec un certificat jetable, puis le paquet est désinstallé.
+  appx:
+    name: Paquet Windows (appx)
+    runs-on: windows-latest
+    timeout-minutes: 60
+
+    steps:
+      - name: Récupérer le dépôt
+        uses: actions/checkout@v4
+
+      - name: Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+
+      - name: Installer les dépendances
+        run: npm ci
+        env:
+          PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: "1"
+
+      - name: Produire le paquet non signé
+        run: npm run pack:appx
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: "false"
+
+      - name: Installer, lancer, désinstaller
+        shell: pwsh
+        run: ./desktop/scripts/test-appx.ps1
+
+      - name: Conserver le paquet non signé
+        uses: actions/upload-artifact@v4
+        with:
+          name: sterio-appx
+          path: release/Sterio-*-win-x64.appx
+          if-no-files-found: error

@@ -1,0 +1,302 @@
+/**
+ * Styles de la page Paramètres — configuration des étiquettes, sauvegarde
+ * et export (M6 + refonte UI).
+ */
+
+/* --- Carte unifiée « Configuration des étiquettes » --- */
+
+.labelsGrid {
+  display: grid;
+  gap: 1.25rem;
+}
+
+@media (min-width: 900px) {
+  .labelsGrid {
+    grid-template-columns: 1fr 1fr;
+    align-items: stretch;
+  }
+}
+
+.labelsForm {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  min-width: 0;
+}
+
+.labelsPreview {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  min-width: 0;
+  height: 100%;
+}
+
+.sectionTitle {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--sterio-text);
+}
+
+.formColumn {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.dimRow {
+  display: grid;
+  gap: 0.75rem;
+  grid-template-columns: 1fr;
+}
+
+@media (min-width: 480px) {
+  .dimRow {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+  align-items: center;
+}
+
+.success {
+  margin: 0;
+  color: var(--sterio-success);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.error {
+  margin: 0;
+  color: var(--sterio-danger);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.hint {
+  margin: 0;
+  color: var(--sterio-text-muted);
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+
+/* --- Choix du type de code (mêmes boutons primary/secondary) --- */
+
+.codeTypeGroup {
+  display: grid;
+  gap: 0.55rem;
+  grid-template-columns: 1fr;
+}
+
+@media (min-width: 480px) {
+  .codeTypeGroup {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+.codeTypeOption {
+  width: 100%;
+}
+
+/* --- Aperçu visuel aux proportions réelles --- */
+/*
+ * Miroir CSS de drawLabelPage (server/src/pdf/labels.ts) — pas un rendu PDF.
+ *
+ * Règles calquées sur le PDF :
+ * - marge ≈ 4 % du petit côté ;
+ * - symbole carré (qr / datamatrix) = min(largeur utile, 34 % hauteur, 45 % petit côté), centré ;
+ * - symbole bande (code128) = pleine largeur utile, hauteur ≈ 12–16 % du petit côté ;
+ * - identifiant centré ; reste aligné à gauche ;
+ * - ordre : code → id → nom → DLU → cycle → stérilisateur → date ;
+ * - empilement depuis le haut (pas de DLU « collée » en bas via margin-top: auto).
+ *
+ * Important : ne jamais utiliser de padding en % « tout seul » — un % se calcule
+ * sur la largeur du *parent* (previewStage), pas sur l’étiquette. On ancre tout
+ * sur --preview-w / --preview-h (injectés en inline depuis les mm).
+ */
+
+.previewStage {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 1;
+  min-height: 11rem;
+  padding: 0.85rem;
+  border-radius: var(--sterio-radius-md);
+  background: var(--sterio-surface);
+  box-shadow: var(--sterio-shadow-inset);
+  overflow: auto;
+}
+
+.previewLabel {
+  --preview-w: 102px;
+  --preview-h: 182px;
+  /* Même proportion de marge que le PDF (≈ 4 % du petit côté). */
+  --preview-margin: max(
+    2px,
+    calc(min(var(--preview-w), var(--preview-h)) * 0.04)
+  );
+  --preview-min-side: min(var(--preview-w), var(--preview-h));
+  /* Taille symbole carré : même formule que drawLabelPage (pt → px relatifs). */
+  --preview-qr: max(
+    14px,
+    min(
+      calc(var(--preview-w) - 2 * var(--preview-margin)),
+      calc(var(--preview-h) * 0.34),
+      calc(var(--preview-min-side) * 0.45)
+    )
+  );
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  /* Espacement serré comme les ~2 pt du PDF entre blocs. */
+  gap: calc(var(--preview-min-side) * 0.02);
+  padding: var(--preview-margin);
+  box-sizing: border-box;
+  background: #ffffff;
+  border: 1px solid color-mix(in srgb, var(--sterio-shadow-dark) 70%, transparent);
+  border-radius: 2px;
+  box-shadow: var(--sterio-shadow-raised-sm);
+  /* Encre proche du PDF (vert sauge foncé). */
+  color: var(--sterio-text);
+  font-family: var(--sterio-font);
+  /* Échelle typo liée au petit côté (enfants en em). */
+  font-size: calc(var(--preview-min-side) * 0.075);
+  /* Largeur/hauteur pilotées en inline style (proportions mm). */
+}
+
+.previewCodeSquare {
+  /* Carré explicite : width = height, aligné sur --preview-qr (qr / datamatrix). */
+  width: var(--preview-qr);
+  height: var(--preview-qr);
+  min-width: var(--preview-qr);
+  min-height: var(--preview-qr);
+  align-self: center;
+  object-fit: contain;
+  display: block;
+  flex-shrink: 0;
+}
+
+.previewCodeBar {
+  /* Bande Code 128 : pleine largeur utile, hauteur ≈ 14 % du petit côté. */
+  width: 100%;
+  height: max(14px, calc(var(--preview-min-side) * 0.14));
+  align-self: center;
+  object-fit: contain;
+  display: block;
+  flex-shrink: 0;
+}
+
+.previewId {
+  /* PDF : police regular, centré (seul texte centré avec le QR). */
+  font-weight: 400;
+  font-size: 0.73em;
+  text-align: center;
+  line-height: 1.15;
+  /* Coupe préférentiellement aux ZWSP après « - » ; pas de break-all. */
+  overflow-wrap: break-word;
+  word-break: normal;
+}
+
+.previewName {
+  font-weight: 700;
+  font-size: 1em;
+  text-align: left;
+  line-height: 1.15;
+}
+
+.previewDlu {
+  font-weight: 700;
+  /* PDF : DLU un peu plus grande que le nom (minSide * 0.09 vs 0.075). */
+  font-size: 1.2em;
+  text-align: left;
+  line-height: 1.15;
+}
+
+.previewMeta {
+  font-weight: 400;
+  font-size: 0.73em;
+  text-align: left;
+  line-height: 1.2;
+  color: var(--sterio-text);
+}
+
+.previewCaption {
+  margin: 0;
+  font-size: 0.75rem;
+  color: var(--sterio-text-muted);
+  text-align: center;
+}
+
+.exportBlock {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+/* --- Restauration depuis archive ZIP --- */
+
+.fileInput {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.selectedFileName {
+  margin: 0;
+  color: var(--sterio-text);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.restoreWarning {
+  margin: 0;
+  padding: 0.65rem 0.85rem;
+  border-radius: var(--sterio-radius-md);
+  background: color-mix(in srgb, var(--sterio-danger) 12%, var(--sterio-surface));
+  color: var(--sterio-danger);
+  font-size: 0.875rem;
+  line-height: 1.45;
+  font-weight: 600;
+}
+
+/* --- Jauge export documentaire de l’historique --- */
+
+.progressBlock {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.progressTrack {
+  width: 100%;
+  height: 0.75rem;
+  border-radius: var(--sterio-radius-md);
+  background: color-mix(in srgb, var(--sterio-neutral) 18%, var(--sterio-surface));
+  overflow: hidden;
+}
+
+.progressFill {
+  height: 100%;
+  border-radius: inherit;
+  background: var(--sterio-accent);
+  transition: width 0.25s ease;
+}
+
+.progressMeta {
+  margin: 0;
+  color: var(--sterio-text-muted);
+  font-size: 0.8125rem;
+  line-height: 1.4;
+}

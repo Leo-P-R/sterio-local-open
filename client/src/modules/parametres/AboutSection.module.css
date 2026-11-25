@@ -1,0 +1,56 @@
+/**
+ * Section À propos — version, licence, code source, dossier des données.
+ * Couleurs uniquement via les jetons du thème.
+ */
+
+.about {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  scroll-margin-top: 1.25rem;
+}
+
+.facts {
+  display: grid;
+  gap: 0.35rem 1rem;
+  margin: 0;
+}
+
+@media (min-width: 640px) {
+  .facts {
+    grid-template-columns: 9rem 1fr;
+  }
+}
+
+.facts dt {
+  margin: 0;
+  color: var(--sterio-text-muted);
+  font-weight: 700;
+}
+
+.facts dd {
+  margin: 0;
+  color: var(--sterio-text);
+  overflow-wrap: anywhere;
+}
+
+.path {
+  font-family: ui-monospace, 'Cascadia Code', 'Segoe UI Mono', monospace;
+  font-size: 0.92em;
+}
+
+.link {
+  color: var(--sterio-accent-strong);
+  font-weight: 700;
+}
+
+.link:hover {
+  color: var(--sterio-accent);
+}
+
+.hint {
+  margin: 0;
+  color: var(--sterio-text-muted);
+  font-size: 0.875rem;
+  line-height: 1.45;
+}

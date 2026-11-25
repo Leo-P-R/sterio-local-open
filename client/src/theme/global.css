@@ -1,0 +1,116 @@
+/**
+ * Styles globaux Stério — variables CSS dérivées des tokens et reset doux.
+ *
+ * La police Nunito est chargée via `@fontsource/nunito` dans `main.tsx`
+ * (fichiers locaux, sans CDN — exigence AGENTS.md / PRD §10).
+ */
+
+:root {
+  /* Couleurs — palette émeraude / off-white (PRD §10) */
+  --sterio-bg: #f9f9f6;
+  --sterio-surface: #f9f9f6;
+  --sterio-accent: #10b77f;
+  --sterio-accent-strong: #0e9a6b;
+  --sterio-accent-soft: #e6f0eb;
+  --sterio-secondary: #e6f0eb;
+  --sterio-muted: #edf2f0;
+  --sterio-text: #172621;
+  --sterio-text-muted: #5c7069;
+  --sterio-text-on-accent: #ffffff;
+  --sterio-border: #dae7e0;
+  --sterio-input: #e0ebe6;
+  --sterio-success: #0e9a6b;
+  --sterio-danger: #dd333c;
+  --sterio-neutral: #5c7069;
+  --sterio-shadow-light: #ffffff;
+  --sterio-shadow-dark: #bcd2c9;
+  --sterio-overlay: rgba(23, 38, 33, 0.28);
+
+  /* Ombres neumorphiques — relief marqué */
+  --sterio-shadow-raised: 4px 4px 8px var(--sterio-shadow-dark),
+    -4px -4px 8px var(--sterio-shadow-light);
+  --sterio-shadow-inset: inset 3px 3px 6px var(--sterio-shadow-dark),
+    inset -3px -3px 6px var(--sterio-shadow-light);
+  --sterio-shadow-raised-sm: 2px 2px 4px var(--sterio-shadow-dark),
+    -2px -2px 4px var(--sterio-shadow-light);
+  /* Enfoncé sur bouton primaire vert (ombres teintées, pas laiteuses). */
+  --sterio-shadow-primary-inset: inset 3px 3px 6px rgba(8, 70, 50, 0.45),
+    inset -2px -2px 5px rgba(255, 255, 255, 0.22);
+
+  /* Hauteur commune inputs / boutons de toolbar */
+  --sterio-control-height: 2.5rem;
+
+  /* Rayons */
+  --sterio-radius-sm: 6px;
+  --sterio-radius-md: 10px;
+  --sterio-radius-lg: 14px;
+  --sterio-radius-pill: 999px;
+
+  /* Typographie */
+  --sterio-font: 'Nunito', system-ui, sans-serif;
+
+  /* Transitions douces globales */
+  --sterio-transition: 0.18s ease;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  min-height: 100%;
+}
+
+body {
+  margin: 0;
+  font-family: var(--sterio-font);
+  font-weight: 400;
+  color: var(--sterio-text);
+  background-color: var(--sterio-bg);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+button,
+input,
+textarea,
+select {
+  font: inherit;
+  color: inherit;
+}
+
+h1,
+h2,
+h3,
+h4,
+p {
+  margin: 0;
+}
+
+/* Focus visible accessible (ring primary). */
+:focus-visible {
+  outline: 2px solid var(--sterio-accent);
+  outline-offset: 2px;
+}
+
+/* Transitions douces sur les interactifs courants. */
+a,
+button,
+input,
+select,
+textarea {
+  transition:
+    color var(--sterio-transition),
+    background-color var(--sterio-transition),
+    box-shadow var(--sterio-transition),
+    opacity var(--sterio-transition);
+}

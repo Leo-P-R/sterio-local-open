@@ -1,0 +1,26 @@
+{
+  "name": "@sterio/desktop",
+  "version": "1.0.0",
+  "private": true,
+  "license": "AGPL-3.0-only",
+  "description": "Stério — traçabilité de la stérilisation, application locale mono-cabinet",
+  "type": "module",
+  "main": "pack/main.cjs",
+  "scripts": {
+    "bundle": "node scripts/bundle.mjs",
+    "dist": "node scripts/dist.mjs",
+    "dist:appx": "node scripts/dist.mjs --appx",
+    "lint": "tsc -p tsconfig.json --noEmit",
+    "test": "tsx --test src/**/*.test.ts"
+  },
+  "dependencies": {
+    "@electric-sql/pglite": "0.5.17"
+  },
+  "devDependencies": {
+    "electron": "45.4.1",
+    "electron-builder": "26.18.1",
+    "esbuild": "0.28.2",
+    "tsx": "^4.19.3",
+    "typescript": "^5.8.2"
+  }
+}

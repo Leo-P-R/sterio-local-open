@@ -1,0 +1,115 @@
+/**
+ * Champ de saisie neumorphique — style « inset » pour signaler la zone éditable.
+ */
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  width: 100%;
+  /* Évite le débordement dans grilles / flex (ex. type="date" natif). */
+  min-width: 0;
+  max-width: 100%;
+}
+
+.label {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--sterio-text);
+}
+
+.input {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  min-height: var(--sterio-control-height);
+  padding: 0.55rem 0.75rem;
+  border: none;
+  border-radius: var(--sterio-radius-md);
+  background: var(--sterio-input);
+  color: var(--sterio-text);
+  box-shadow: var(--sterio-shadow-inset);
+  box-sizing: border-box;
+}
+
+.input::placeholder {
+  color: var(--sterio-text-muted);
+}
+
+.inputWrap {
+  position: relative;
+  display: block;
+  width: 100%;
+  min-width: 0;
+}
+
+.inputWithReveal {
+  padding-right: 2.6rem;
+}
+
+.revealButton {
+  position: absolute;
+  top: 50%;
+  right: 0.35rem;
+  transform: translateY(-50%);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  padding: 0;
+  border: none;
+  border-radius: var(--sterio-radius-md);
+  background: transparent;
+  color: var(--sterio-text-muted);
+  cursor: pointer;
+  font: inherit;
+}
+
+.revealButton:hover,
+.revealButton:focus-visible {
+  color: var(--sterio-accent-strong);
+}
+
+.revealButton:focus-visible {
+  outline: 2px solid var(--sterio-accent);
+  outline-offset: 1px;
+}
+
+/*
+ * Les inputs date natifs ont une largeur intrinsèque (format jj/mm/aaaa +
+ * icône calendrier) qui déborde souvent des tuiles / modales étroites.
+ * On force le contenu à tenir dans le conteneur.
+ */
+.input[type='date'],
+.input[type='datetime-local'],
+.input[type='month'],
+.input[type='time'],
+.input[type='week'] {
+  display: block;
+  appearance: none;
+  -webkit-appearance: none;
+}
+
+.input[type='date']::-webkit-datetime-edit,
+.input[type='datetime-local']::-webkit-datetime-edit,
+.input[type='month']::-webkit-datetime-edit,
+.input[type='time']::-webkit-datetime-edit,
+.input[type='week']::-webkit-datetime-edit {
+  min-width: 0;
+  padding: 0;
+}
+
+.input[type='date']::-webkit-calendar-picker-indicator,
+.input[type='datetime-local']::-webkit-calendar-picker-indicator,
+.input[type='month']::-webkit-calendar-picker-indicator,
+.input[type='time']::-webkit-calendar-picker-indicator,
+.input[type='week']::-webkit-calendar-picker-indicator {
+  flex-shrink: 0;
+  margin-left: 0.15rem;
+}
+
+.hint {
+  font-size: 0.75rem;
+  color: var(--sterio-text-muted);
+}

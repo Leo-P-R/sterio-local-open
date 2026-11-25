@@ -1,0 +1,40 @@
+.shell {
+  display: flex;
+  min-height: 100vh;
+  background: var(--sterio-bg);
+}
+
+.mainColumn {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.topBar {
+  display: none;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem 1rem;
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  background: var(--sterio-bg);
+}
+
+.content {
+  flex: 1;
+  padding: 1.25rem 1.75rem 1.75rem;
+  max-width: 1100px;
+  width: 100%;
+}
+
+@media (max-width: 900px) {
+  .topBar {
+    display: flex;
+  }
+
+  .content {
+    padding: 1rem 1rem 1.5rem;
+  }
+}

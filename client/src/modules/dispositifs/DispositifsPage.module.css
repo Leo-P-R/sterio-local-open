@@ -1,0 +1,179 @@
+/**
+ * Styles spécifiques au module Dispositifs
+ * (suggestion de catégories + drag-and-drop d’ordre).
+ */
+
+.categoryField {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.categoryLabel {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--sterio-text);
+}
+
+.categoryInput {
+  width: 100%;
+  padding: 0.5rem 0.7rem;
+  border: none;
+  border-radius: var(--sterio-radius-md);
+  background: var(--sterio-bg);
+  color: var(--sterio-text);
+  box-shadow: var(--sterio-shadow-inset);
+}
+
+.categoryInput:focus {
+  outline: none;
+  box-shadow: var(--sterio-shadow-inset), 0 0 0 2px color-mix(in srgb, var(--sterio-accent) 35%, transparent);
+}
+
+.categoryHint {
+  font-size: 0.8125rem;
+  color: var(--sterio-text-muted);
+}
+
+/** Champ DLU sans hint Input : le lien d’aide est rendu à part. */
+.dluField {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+/**
+ * Lien d’aide sous le champ DLU — ouvre le guide ADF.
+ * Style aligné sur les linkButton du dashboard.
+ */
+.dluHelpLink {
+  align-self: flex-start;
+  margin: 0;
+  padding: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--sterio-accent);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+  text-align: left;
+  line-height: 1.35;
+}
+
+.dluHelpLink:hover {
+  color: var(--sterio-accent-strong);
+}
+
+.dluHelpLink:focus-visible {
+  outline: 2px solid var(--sterio-accent);
+  outline-offset: 2px;
+  border-radius: var(--sterio-radius-sm);
+}
+
+/** Texte d’aide sous la barre d’outils — ordre personnalisé. */
+.orderHint {
+  margin: 0 0 0.75rem;
+  font-size: 0.8125rem;
+  line-height: 1.4;
+  color: var(--sterio-text-muted);
+}
+
+.dragTh {
+  width: 2.25rem;
+  padding-left: 0.35rem;
+  padding-right: 0.15rem;
+}
+
+.dragCell {
+  width: 2.25rem;
+  padding-left: 0.35rem;
+  padding-right: 0.15rem;
+  vertical-align: middle;
+}
+
+/**
+ * Poignée de drag neumorphique — cible tactile confortable (≥ 40 px).
+ * `touch-action: none` évite que le navigateur capture le geste en scroll.
+ */
+.dragHandle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  margin: 0;
+  padding: 0;
+  border: none;
+  border-radius: var(--sterio-radius-md);
+  background: var(--sterio-surface);
+  color: var(--sterio-text-muted);
+  box-shadow: var(--sterio-shadow-raised-sm);
+  cursor: grab;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.dragHandle:hover {
+  color: var(--sterio-accent);
+}
+
+.dragHandle:active {
+  cursor: grabbing;
+  box-shadow: var(--sterio-shadow-inset);
+  color: var(--sterio-accent);
+}
+
+.dragHandle:focus-visible {
+  outline: 2px solid var(--sterio-accent);
+  outline-offset: 2px;
+}
+
+.dragHandleDisabled {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  color: color-mix(in srgb, var(--sterio-text-muted) 40%, transparent);
+  opacity: 0.45;
+}
+
+.rowDragging {
+  position: relative;
+  z-index: 2;
+  background: var(--sterio-surface);
+  box-shadow: var(--sterio-shadow-raised-sm);
+  border-radius: var(--sterio-radius-md);
+  opacity: 0.95;
+}
+
+/**
+ * Mobile (cartes) : poignée en haut à droite, sans libellé data-label.
+ * La ligne reste un bloc neumorphique (EntityList) — la poignée reste accessible
+ * au pouce sans gêner le contenu.
+ */
+@media (max-width: 720px) {
+  .dragCell {
+    width: auto;
+    padding: 0 0 0.35rem;
+    justify-content: flex-end !important;
+  }
+
+  .dragCell::before {
+    display: none !important;
+  }
+
+  .dragHandle,
+  .dragHandleDisabled {
+    width: 2.75rem;
+    height: 2.75rem;
+  }
+
+  .rowDragging {
+    box-shadow: var(--sterio-shadow-raised-sm);
+  }
+}

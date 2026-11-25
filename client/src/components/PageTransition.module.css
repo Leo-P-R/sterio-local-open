@@ -1,0 +1,23 @@
+/**
+ * Styles du fondu de navigation entre pages.
+ */
+
+.fade {
+  min-height: 100%;
+  animation: pageFadeIn 0.18s ease;
+}
+
+@keyframes pageFadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fade {
+    animation: none;
+  }
+}

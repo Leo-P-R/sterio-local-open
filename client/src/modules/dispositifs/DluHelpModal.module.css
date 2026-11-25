@@ -1,0 +1,99 @@
+/**
+ * Styles du popup d’aide DLU — tableaux compacts, tokens Stério.
+ */
+
+.intro {
+  margin: 0;
+  font-size: 0.875rem;
+  line-height: 1.45;
+  color: var(--sterio-text);
+}
+
+.block {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.blockTitle {
+  margin: 0;
+  font-size: 0.9375rem;
+  font-weight: 700;
+  color: var(--sterio-accent);
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.sectionTitle {
+  margin: 0;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--sterio-text-muted);
+}
+
+.gate {
+  margin: 0.15rem 0 0.25rem;
+  padding: 0.5rem 0.65rem;
+  border-radius: var(--sterio-radius-sm);
+  border-left: 3px solid var(--sterio-accent);
+  background: color-mix(in srgb, var(--sterio-accent) 10%, transparent);
+  font-size: 0.8125rem;
+  line-height: 1.4;
+  color: var(--sterio-text);
+}
+
+.note {
+  margin: 0;
+  font-size: 0.75rem;
+  font-style: italic;
+  line-height: 1.4;
+  color: var(--sterio-text-muted);
+}
+
+.tableWrap {
+  width: 100%;
+  overflow-x: auto;
+  border-radius: var(--sterio-radius-sm);
+  box-shadow: var(--sterio-shadow-inset);
+  background: var(--sterio-surface);
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.8125rem;
+}
+
+.table th,
+.table td {
+  padding: 0.4rem 0.55rem;
+  text-align: left;
+  vertical-align: top;
+  border-bottom: 1px solid color-mix(in srgb, var(--sterio-text-muted) 22%, transparent);
+  color: var(--sterio-text);
+}
+
+.table th {
+  font-weight: 600;
+  color: var(--sterio-text-muted);
+  background: color-mix(in srgb, var(--sterio-accent) 6%, transparent);
+}
+
+.table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.pointsCol {
+  width: 4.25rem;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.table th.pointsCol {
+  text-align: right;
+}

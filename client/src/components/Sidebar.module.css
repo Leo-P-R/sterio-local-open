@@ -1,0 +1,148 @@
+.overlay {
+  display: none;
+}
+
+.sidebar {
+  width: 248px;
+  flex-shrink: 0;
+  min-height: 100vh;
+  padding: 1.15rem 0.9rem;
+  background: var(--sterio-surface);
+  box-shadow: var(--sterio-shadow-raised);
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  position: sticky;
+  top: 0;
+  align-self: flex-start;
+  z-index: 20;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.15rem 0.35rem;
+}
+
+.brandMark {
+  width: 2.15rem;
+  height: 2.15rem;
+  border-radius: var(--sterio-radius-md);
+  /* Le PNG embarque déjà le fond émeraude + le glyphe. */
+  overflow: hidden;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: var(--sterio-shadow-raised-sm);
+  flex-shrink: 0;
+}
+
+.brandMarkIcon {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+}
+
+.brandName {
+  font-size: 1.2rem;
+  font-weight: 700;
+  line-height: 1.15;
+  color: var(--sterio-text);
+}
+
+.brandTagline {
+  font-size: 0.7rem;
+  color: var(--sterio-text-muted);
+  margin-top: 0.1rem;
+}
+
+.nav {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  flex: 1;
+}
+
+.separator {
+  height: 3px;
+  margin: 0.65rem 0.35rem;
+  border-radius: 2px;
+  background: var(--sterio-border);
+  box-shadow:
+    inset 1px 1px 2px var(--sterio-shadow-dark),
+    inset -1px -1px 2px var(--sterio-shadow-light);
+}
+
+.link {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.5rem 0.75rem;
+  border-radius: var(--sterio-radius-md);
+  font-weight: 600;
+  font-size: 0.9375rem;
+  color: var(--sterio-text);
+  transition:
+    box-shadow 0.15s ease,
+    color 0.15s ease,
+    background-color 0.15s ease;
+}
+
+.linkIcon {
+  flex-shrink: 0;
+  color: var(--sterio-text-muted);
+}
+
+.link:hover {
+  color: var(--sterio-accent-strong);
+}
+
+.link:hover .linkIcon {
+  color: var(--sterio-accent-strong);
+}
+
+.linkActive {
+  box-shadow: var(--sterio-shadow-inset);
+  color: var(--sterio-accent-strong);
+}
+
+.linkActive .linkIcon {
+  color: var(--sterio-accent);
+}
+
+/* Navigation repliable sous 900px (breakpoint tokens). */
+@media (max-width: 900px) {
+  .overlay {
+    display: block;
+    position: fixed;
+    inset: 0;
+    background: var(--sterio-overlay);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s ease;
+    z-index: 30;
+  }
+
+  .overlayVisible {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  .sidebar {
+    position: fixed;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    min-height: 100%;
+    transform: translateX(-105%);
+    transition: transform 0.22s ease;
+    z-index: 40;
+    box-shadow: var(--sterio-shadow-raised);
+  }
+
+  .sidebarOpen {
+    transform: translateX(0);
+  }
+}

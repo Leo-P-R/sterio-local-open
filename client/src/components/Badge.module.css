@@ -1,0 +1,26 @@
+/**
+ * Styles du badge d’état (archivé, etc.).
+ */
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.15rem 0.55rem;
+  border-radius: var(--sterio-radius-pill, 999px);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+.archived {
+  color: var(--sterio-text-muted);
+  background: color-mix(in srgb, var(--sterio-neutral) 18%, var(--sterio-bg));
+  box-shadow: var(--sterio-shadow-raised-sm);
+}
+
+.active {
+  color: var(--sterio-success);
+  background: color-mix(in srgb, var(--sterio-success) 15%, var(--sterio-bg));
+  box-shadow: var(--sterio-shadow-raised-sm);
+}

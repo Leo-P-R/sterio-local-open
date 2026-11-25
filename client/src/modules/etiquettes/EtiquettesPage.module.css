@@ -1,0 +1,350 @@
+/**
+ * Styles de l’assistant Étiquettes — wizard en 3 étapes (jalon M3).
+ */
+
+.wizard {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.stepIndicator {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--sterio-accent);
+}
+
+.formGrid {
+  display: grid;
+  gap: 0.75rem;
+  min-width: 0;
+}
+
+.formGrid > *,
+.fullWidth {
+  min-width: 0;
+}
+
+@media (min-width: 600px) {
+  .formGrid {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .formGrid .fullWidth {
+    grid-column: 1 / -1;
+  }
+}
+
+.select {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.selectLabel {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--sterio-text);
+}
+
+.selectInput {
+  min-height: var(--sterio-control-height);
+  padding: 0.5rem 0.7rem;
+  border: none;
+  border-radius: var(--sterio-radius-md);
+  background: var(--sterio-input);
+  color: var(--sterio-text);
+  box-shadow: var(--sterio-shadow-inset);
+  font-family: inherit;
+  font-size: 0.9375rem;
+  box-sizing: border-box;
+}
+
+.selectInput:focus {
+  outline: 2px solid var(--sterio-accent);
+  outline-offset: 2px;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+  justify-content: flex-end;
+  margin-top: 0.35rem;
+}
+
+.searchRow {
+  margin-bottom: 0.65rem;
+}
+
+.deviceList {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  padding-right: 0.25rem;
+}
+
+.deviceRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.55rem 0.75rem;
+  border-radius: var(--sterio-radius-md);
+  background: var(--sterio-surface);
+  box-shadow: var(--sterio-shadow-raised-sm);
+}
+
+@media (max-width: 480px) {
+  .deviceRow {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.55rem;
+  }
+
+  .quantityControl {
+    justify-content: center;
+  }
+}
+
+.deviceInfo {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  min-width: 0;
+}
+
+.deviceName {
+  font-weight: 600;
+  color: var(--sterio-text);
+}
+
+.deviceMeta {
+  font-size: 0.8125rem;
+  color: var(--sterio-text-muted);
+}
+
+.quantityControl {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-shrink: 0;
+}
+
+.qtyButton {
+  /* Zone tactile confortable (≥ 44 px) pour le parcours Étiquettes au doigt. */
+  width: 2.5rem;
+  height: 2.5rem;
+  min-width: 44px;
+  min-height: 44px;
+  border: none;
+  border-radius: var(--sterio-radius-sm);
+  background: var(--sterio-surface);
+  color: var(--sterio-text);
+  font-size: 1.25rem;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: var(--sterio-shadow-raised-sm);
+  line-height: 1;
+  transition: box-shadow 0.15s ease, color 0.15s ease, transform 0.1s ease;
+}
+
+.qtyButton:hover:not(:disabled) {
+  color: var(--sterio-accent-strong);
+}
+
+.qtyButton:active:not(:disabled) {
+  box-shadow: var(--sterio-shadow-inset);
+}
+
+.qtyButton:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.qtyButton:focus-visible {
+  outline: 2px solid var(--sterio-accent);
+  outline-offset: 2px;
+}
+
+.qtyValue {
+  min-width: 2rem;
+  text-align: center;
+  font-weight: 700;
+  font-size: 1.125rem;
+  color: var(--sterio-text);
+}
+
+.totalBanner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.55rem 0.9rem;
+  margin-top: 0.65rem;
+  border-radius: var(--sterio-radius-md);
+  background: var(--sterio-accent);
+  color: var(--sterio-text-on-accent);
+  font-weight: 600;
+}
+
+.recapSection {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  margin-bottom: 0.85rem;
+}
+
+.recapRow {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+  font-size: 0.875rem;
+}
+
+.recapLabel {
+  color: var(--sterio-text-muted);
+}
+
+.recapValue {
+  font-weight: 600;
+  color: var(--sterio-text);
+  text-align: right;
+}
+
+.chargeTable {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 0.5rem;
+  font-size: 0.9375rem;
+}
+
+.chargeTable th,
+.chargeTable td {
+  padding: 0.4rem 0.55rem;
+  text-align: left;
+  border-bottom: 1px solid var(--sterio-shadow-dark);
+}
+
+.chargeTable th {
+  color: var(--sterio-text-muted);
+  font-weight: 600;
+}
+
+.checklist {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  margin: 0.85rem 0;
+  padding: 0.75rem;
+  border-radius: var(--sterio-radius-md);
+  background: var(--sterio-surface);
+  box-shadow: var(--sterio-shadow-inset);
+}
+
+.checklistTitle {
+  font-weight: 700;
+  color: var(--sterio-text);
+  margin-bottom: 0.25rem;
+}
+
+.checklistPoints {
+  margin: 0;
+  padding-left: 1.25rem;
+  color: var(--sterio-text-muted);
+  line-height: 1.5;
+}
+
+.checklistGlobal {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.65rem;
+  margin-top: 0.5rem;
+  font-weight: 600;
+  color: var(--sterio-text);
+  cursor: pointer;
+}
+
+.checklistGlobal input {
+  margin-top: 0.2rem;
+  accent-color: var(--sterio-accent);
+}
+
+.textarea {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  margin-top: 0.65rem;
+}
+
+.textareaLabel {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--sterio-text);
+}
+
+.textareaInput {
+  padding: 0.5rem 0.7rem;
+  border: none;
+  border-radius: var(--sterio-radius-md);
+  background: var(--sterio-surface);
+  color: var(--sterio-text);
+  box-shadow: var(--sterio-shadow-inset);
+  font-family: inherit;
+  font-size: 0.9375rem;
+  resize: vertical;
+  min-height: 4rem;
+}
+
+.textareaInput:focus {
+  outline: 2px solid var(--sterio-accent);
+  outline-offset: 2px;
+}
+
+.error {
+  color: var(--sterio-danger);
+  font-size: 0.875rem;
+  margin-top: 0.5rem;
+}
+
+.emptyState {
+  color: var(--sterio-text-muted);
+  text-align: center;
+  padding: 1.35rem 0.85rem;
+}
+
+.headerRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.limitsHint {
+  font-size: 0.8125rem;
+  color: var(--sterio-text-muted);
+  margin: 0 0 0.5rem;
+}
+
+.testNotice {
+  padding: 0.65rem 0.85rem;
+  border-radius: var(--sterio-radius-md);
+  background: color-mix(in srgb, var(--sterio-neutral) 15%, var(--sterio-surface));
+  color: var(--sterio-text);
+  font-size: 0.875rem;
+  line-height: 1.45;
+}
+
+.testPhotoBlock {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  margin-top: 0.55rem;
+}
+
+.testPhotoHint {
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--sterio-text-muted);
+  line-height: 1.4;
+}
