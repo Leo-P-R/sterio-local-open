@@ -31,9 +31,9 @@ Un cycle conforme garde ses étiquettes prêtes à imprimer.
 
 ![Un cycle conforme, avec ses étiquettes prêtes à imprimer.](client/captures/04-cycle.png)
 
-Les dossiers de traçabilité sont constitués à partir des cycles.
+Les paramètres règlent le format des étiquettes et les sauvegardes du poste.
 
-![Les dossiers de traçabilité, constitués à partir des cycles.](client/captures/05-dossiers.png)
+![Les paramètres : format des étiquettes et sauvegardes du poste.](client/captures/06-parametres.png)
 
 ## Installer
 
