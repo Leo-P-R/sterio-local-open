@@ -1,0 +1,23 @@
+Essai de Stério
+===============
+
+Fermer Stério du Microsoft Store avant de commencer.
+
+Décompresser l’archive, lire ce fichier, puis lancer uniquement
+Tester-Sterio.cmd (double-clic).
+
+Ne pas lancer Sterio.exe directement. Les sauvegardes de test iraient
+dans Documents\Sterio\Sauvegardes, à côté des vraies, et la rotation de
+10 archives pourrait les supprimer.
+
+Les données de test sont dans Documents\Sterio-test\donnees.
+Les sauvegardes de test sont dans Documents\Sterio-test\sauvegardes.
+
+Si Windows SmartScreen avertit (application non signée) : Informations
+complémentaires, puis Exécuter quand même.
+
+Après l’essai : fermer Stério, supprimer le dossier décompressé et
+Documents\Sterio-test.
+
+Ce dossier n’est pas une installation. Il ne remplace pas l’application
+du Store.

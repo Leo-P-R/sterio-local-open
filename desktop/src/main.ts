@@ -18,6 +18,7 @@ import { fileURLToPath } from 'node:url';
 import { app, BrowserWindow, Menu, screen, shell } from 'electron';
 
 import type { DesktopBridge } from '../../server/src/desktop/bridge.js';
+import { writePrintFile } from '../../server/src/desktop/print-files.js';
 import { createElectronBridge } from './electron-bridge.js';
 import { isWindowsStoreApp, pathForExplorer, type StoreFolderContext } from './store-path.js';
 import { UPDATE_CHECK_INTERVAL_MS } from './version-check.js';
@@ -166,6 +167,13 @@ function currentDownloadDir(): string {
 function installMenu(): void {
   const template = buildMenuTemplate({
     platform: process.platform,
+    showHelp: () => {
+      if (!shellWindow || serverOrigin === '') {
+        return;
+      }
+      shellWindow.lockToOrigin(serverOrigin);
+      void shellWindow.window.loadURL(`${serverOrigin}/aide`);
+    },
     showAbout: () => {
       if (!shellWindow || serverOrigin === '') {
         return;
@@ -270,6 +278,28 @@ function writeBackupProbeIfRequested(): void {
   fs.mkdirSync(directory, { recursive: true });
   fs.writeFileSync(file, 'sonde', 'utf8');
   console.log(`[sterio] Sonde de sauvegarde : ${file}`);
+}
+
+/**
+ * Écrit un petit PDF dans le dossier des impressions et tente de l’ouvrir.
+ * La variable n’est posée que pour l’essai d’installation du paquet.
+ * Un lecteur absent n’empêche pas le démarrage.
+ */
+function writePrintProbeIfRequested(bridge: DesktopBridge): void {
+  const flag = process.env.STERIO_PRINT_PROBE;
+  if (typeof flag !== 'string' || flag.trim() === '') {
+    return;
+  }
+  try {
+    // Quelques octets suffisent : le fichier doit commencer par %PDF.
+    const written = writePrintFile(dataDir, 'sonde-impression.pdf', Buffer.from('%PDF-1.1\n'));
+    console.log(`[sterio] Impression sonde : ${pathForExplorer(written, storeFolderContext())}`);
+    void bridge.openPrintedFile(written).catch((error: unknown) => {
+      console.error('[sterio] Ouverture de la sonde d’impression :', error);
+    });
+  } catch (error) {
+    console.error('[sterio] Sonde d’impression impossible :', error);
+  }
 }
 
 /**
@@ -398,7 +428,9 @@ async function openApplication(): Promise<void> {
       logsDir: logsDirectory,
       defaultBackupDirectory: resolveDefaultBackupDirectory(),
       storeFolders: storeFolderContext(),
+      skipOpenPrintedFiles: process.env.STERIO_PRINT_NO_OPEN === '1',
     });
+    writePrintProbeIfRequested(bridge);
     // Après l’audit réseau, et sans await : loadURL ne doit pas attendre GitHub.
     scheduleVersionChecks(bridge);
 

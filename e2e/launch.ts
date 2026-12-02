@@ -89,6 +89,7 @@ function prepareBackupDirectory(dataDir: string): string {
 /**
  * Démarre Stério sur un dossier de données temporaire.
  * `STERIO_DOWNLOAD_DIR` évite la boîte native « Enregistrer sous ».
+ * `STERIO_PRINT_NO_OPEN` écrit le PDF d’impression sans lancer de lecteur.
  * `STERIO_BACKUP_DIR` évite d’écrire dans Documents : c’est le frère
  * `sauvegardes` du dossier de données.
  */
@@ -114,6 +115,7 @@ export async function launchSterio(existing?: {
       ...process.env,
       STERIO_DATA_DIR: dataDir,
       STERIO_DOWNLOAD_DIR: downloadDir,
+      STERIO_PRINT_NO_OPEN: '1',
       STERIO_BACKUP_DIR: backupDir,
     },
   });
@@ -215,6 +217,7 @@ export function spawnSecondInstance(dataDir: string): ChildProcess {
       ...process.env,
       STERIO_DATA_DIR: dataDir,
       STERIO_DOWNLOAD_DIR: path.join(dataDir, '..', 'telechargements'),
+      STERIO_PRINT_NO_OPEN: '1',
       STERIO_BACKUP_DIR: backupDir,
     },
     stdio: ['ignore', 'pipe', 'pipe'],

@@ -65,6 +65,13 @@
   flex: 1;
 }
 
+.helpSlot {
+  margin-top: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
 .separator {
   height: 3px;
   margin: 0.65rem 0.35rem;

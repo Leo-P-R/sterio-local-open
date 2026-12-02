@@ -1,7 +1,8 @@
 /**
  * Page liste — Dossiers de traçabilité patient (PRD §6.7).
  *
- * Historique des dossiers générés : recherche, re-téléchargement PDF, suppression.
+ * Historique des dossiers générés : recherche, impression ou enregistrement
+ * du PDF, suppression.
  */
 
 import { useCallback, useEffect, useState } from 'react';
@@ -9,6 +10,7 @@ import { FolderOpen } from 'lucide-react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import type { TraceabilityDossierListItem } from '@sterio/shared';
 
+import { openForPrint } from '../../api/print';
 import {
   deleteTraceabilityDossier,
   downloadTraceabilityDossierPdf,
@@ -29,6 +31,11 @@ const PAGE_SIZE = 20;
 /** État de navigation après création réussie. */
 interface LocationState {
   createdCode?: string;
+  /**
+   * `opened` : le PDF s’ouvre pour l’impression.
+   * `save` : le pont neutre a laissé l’enregistrement au navigateur.
+   */
+  pdfDelivery?: 'opened' | 'save';
 }
 
 /**
@@ -37,7 +44,9 @@ interface LocationState {
 export function DossiersTracabilitePage() {
   const navigate = useNavigate();
   const location = useLocation();
-  const createdCode = (location.state as LocationState | null)?.createdCode;
+  const navigation = location.state as LocationState | null;
+  const createdCode = navigation?.createdCode;
+  const createdDelivery = navigation?.pdfDelivery;
 
   const [items, setItems] = useState<TraceabilityDossierListItem[]>([]);
   const [total, setTotal] = useState(0);
@@ -48,13 +57,19 @@ export function DossiersTracabilitePage() {
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(
     createdCode
-      ? `Dossier ${createdCode} créé. Le PDF a été téléchargé.`
+      ? createdDelivery === 'save'
+        ? `Dossier ${createdCode} créé. Le PDF est prêt à être enregistré.`
+        : `Dossier ${createdCode} créé. Le PDF s’ouvre pour l’impression.`
       : null,
   );
   const [toDelete, setToDelete] = useState<TraceabilityDossierListItem | null>(
     null,
   );
   const [deleting, setDeleting] = useState(false);
+  const [pendingFile, setPendingFile] = useState<{
+    id: number;
+    action: 'print' | 'save';
+  } | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -91,14 +106,38 @@ export function DossiersTracabilitePage() {
 
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
 
-  const handleDownload = async (item: TraceabilityDossierListItem) => {
+  /**
+   * Imprimer ouvre le PDF dans le lecteur, avec repli sur l’enregistrement.
+   * Enregistrer ouvre seulement la boîte, sans ouvrir le fichier ensuite.
+   */
+  const handleFile = async (
+    item: TraceabilityDossierListItem,
+    action: 'print' | 'save',
+  ) => {
     setError(null);
+    setPendingFile({ id: item.id, action });
+    let recording = action === 'save';
     try {
-      await downloadTraceabilityDossierPdf(item.id, item.dossierCode);
+      if (action === 'print') {
+        const outcome = await openForPrint('dossier', item.id);
+        if (outcome === 'save') {
+          recording = true;
+          await downloadTraceabilityDossierPdf(item.id, item.dossierCode);
+        }
+      } else {
+        await downloadTraceabilityDossierPdf(item.id, item.dossierCode);
+      }
     } catch (err) {
+      const fallback = recording
+        ? 'Enregistrement impossible.'
+        : 'Impression impossible.';
       setError(
-        err instanceof Error ? err.message : 'Téléchargement impossible.',
+        err instanceof Error && err.message.trim() !== ''
+          ? err.message
+          : fallback,
       );
+    } finally {
+      setPendingFile(null);
     }
   };
 
@@ -203,9 +242,23 @@ export function DossiersTracabilitePage() {
                         <div className={styles.actions}>
                           <Button
                             variant="secondary"
-                            onClick={() => void handleDownload(item)}
+                            disabled={pendingFile !== null}
+                            onClick={() => void handleFile(item, 'print')}
                           >
-                            PDF
+                            {pendingFile?.id === item.id &&
+                            pendingFile.action === 'print'
+                              ? 'Préparation…'
+                              : 'Imprimer'}
+                          </Button>
+                          <Button
+                            variant="secondary"
+                            disabled={pendingFile !== null}
+                            onClick={() => void handleFile(item, 'save')}
+                          >
+                            {pendingFile?.id === item.id &&
+                            pendingFile.action === 'save'
+                              ? 'Préparation…'
+                              : 'Enregistrer'}
                           </Button>
                           <Button
                             variant="ghost"

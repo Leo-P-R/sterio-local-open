@@ -1,5 +1,5 @@
 /**
- * Page Stérilisateurs — paramétrage des autoclaves (PRD §6.3, jalon M2).
+ * Page Stérilisateurs — paramétrage des autoclaves (PRD §6.3).
  *
  * Liste, création/édition avec compteur de cycle corrigeable, archivage.
  */

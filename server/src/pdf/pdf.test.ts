@@ -1,5 +1,5 @@
 /**
- * Tests unitaires — génération PDF étiquettes et rapport (jalon M4).
+ * Tests unitaires — génération PDF étiquettes et rapport.
  *
  * Vérifie : nombre de pages = exemplaires, dimensions settings (32×57 et 20×30),
  * pagination du rapport (101 exemplaires, aucun identifiant perdu),

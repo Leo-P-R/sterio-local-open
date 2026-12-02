@@ -1,5 +1,5 @@
 /**
- * Routes REST — stérilisateurs du cabinet (plan §1.5, PRD §6.3).
+ * Routes REST — stérilisateurs du cabinet (PRD §6.3).
  *
  * Préfixe : `/api/sterilizers`
  * Le `short_code` est attribué automatiquement à la création (S01, S02…).

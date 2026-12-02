@@ -1,5 +1,5 @@
 /**
- * Validations métier communes aux modules de paramétrage (jalon M2).
+ * Validations métier communes aux modules de paramétrage.
  *
  * Complète les schémas Fastify par des messages d’erreur explicites en français.
  */

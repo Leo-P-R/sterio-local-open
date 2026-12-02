@@ -1,5 +1,8 @@
 /**
- * Téléchargement de fichiers binaires (PDF, CSV, images…) depuis l’API Stério.
+ * Enregistrement de fichiers binaires (PDF, CSV, images…) proposés par l’API.
+ *
+ * Le navigateur reçoit un blob et ouvre la boîte « Enregistrer sous »,
+ * ou écrit dans le dossier forcé par les tests.
  */
 
 import type { ApiErrorBody } from '@sterio/shared';
@@ -14,7 +17,7 @@ import { apiFetch } from './request';
 const BLOB_URL_HOLD_MS = 10 * 60 * 1000;
 
 /**
- * Télécharge une ressource binaire et propose le fichier à l’utilisateur.
+ * Récupère une ressource binaire et la propose à l’enregistrement.
  */
 export async function downloadBlob(
   path: string,

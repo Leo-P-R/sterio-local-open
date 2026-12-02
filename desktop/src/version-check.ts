@@ -1,5 +1,5 @@
 /**
- * Vérification de version macOS (jalon L4).
+ * Vérification de version macOS.
  *
  * Ce module n’importe pas Electron. Il compare les versions, lit le tag
  * publié quand on lui donne un `fetch`, et mémorise le résultat dans

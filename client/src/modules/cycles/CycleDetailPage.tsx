@@ -41,6 +41,7 @@ import {
   updateCycle,
   uploadAttachments,
 } from '../../api/cycles';
+import { openForPrint } from '../../api/print';
 import { fetchActiveDevices, fetchDevices } from '../../api/devices';
 import { fetchOperators } from '../../api/operators';
 import { fetchSterilizers } from '../../api/sterilizers';
@@ -53,9 +54,17 @@ import { useUiPreferences } from '../../hooks/useUiPreferences';
 import { cycleStatusLabel, displayCategory, formatDateFr } from '../../utils/display';
 import styles from './CycleDetailPage.module.css';
 
-/** État de navigation optionnel après validation du wizard (M4). */
+/** État de navigation optionnel après validation de l’assistant. */
 interface CycleDetailLocationState {
-  labelsDownloadWarning?: string;
+  labelsPrintWarning?: string;
+}
+
+/** Texte d’erreur affichable, ou le repli français s’il manque. */
+function failureMessage(err: unknown, fallback: string): string {
+  if (err instanceof Error && err.message.trim() !== '') {
+    return err.message;
+  }
+  return fallback;
 }
 
 /** Classe CSS du badge de statut. */
@@ -123,12 +132,15 @@ export function CycleDetailPage() {
   const [error, setError] = useState<string | null>(null);
   const [pdfError, setPdfError] = useState<string | null>(null);
   const [csvError, setCsvError] = useState<string | null>(null);
-  const [labelsDownloadWarning, setLabelsDownloadWarning] = useState<string | null>(
+  const [labelsPrintWarning, setLabelsPrintWarning] = useState<string | null>(
     null,
   );
-  const [downloading, setDownloading] = useState<
-    'labels' | 'report' | 'csv' | null
+  const [pendingDocument, setPendingDocument] = useState<
+    'labels' | 'report-print' | 'report-save' | 'csv' | null
   >(null);
+  const [savingAttachmentId, setSavingAttachmentId] = useState<number | null>(
+    null,
+  );
   const [attachError, setAttachError] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
   const [preview, setPreview] = useState<Attachment | null>(null);
@@ -179,11 +191,11 @@ export function CycleDetailPage() {
     void loadAll(cycleId);
   }, [cycleId, loadAll]);
 
-  // Affiche l’avertissement si le téléchargement auto a échoué après validation.
+  // Affiche l’avertissement si l’ouverture automatique des étiquettes a échoué.
   useEffect(() => {
     const state = location.state as CycleDetailLocationState | null;
-    if (state?.labelsDownloadWarning) {
-      setLabelsDownloadWarning(state.labelsDownloadWarning);
+    if (state?.labelsPrintWarning) {
+      setLabelsPrintWarning(state.labelsPrintWarning);
       navigate(location.pathname, { replace: true, state: {} });
     }
   }, [location.pathname, location.state, navigate]);
@@ -195,29 +207,71 @@ export function CycleDetailPage() {
     }
   }, [location.hash, loading, attachments.length]);
 
-  const handleDownloadLabels = async () => {
+  /**
+   * Ouvre les étiquettes dans le lecteur.
+   * Sans pont, retombe sur l’enregistrement du PDF.
+   */
+  const handlePrintLabels = async () => {
     if (!cycle) return;
     setPdfError(null);
-    setDownloading('labels');
+    setPendingDocument('labels');
+    let recording = false;
     try {
-      await downloadCycleLabelsPdf(cycle.id, cycle.cycleNumber);
+      const outcome = await openForPrint('labels', cycle.id);
+      if (outcome === 'save') {
+        recording = true;
+        await downloadCycleLabelsPdf(cycle.id, cycle.cycleNumber);
+      }
     } catch (err) {
-      setPdfError(err instanceof Error ? err.message : 'Téléchargement impossible.');
+      setPdfError(
+        failureMessage(
+          err,
+          recording ? 'Enregistrement impossible.' : 'Impression impossible.',
+        ),
+      );
     } finally {
-      setDownloading(null);
+      setPendingDocument(null);
     }
   };
 
-  const handleDownloadReport = async () => {
+  /**
+   * Ouvre le rapport dans le lecteur.
+   * Sans pont, retombe sur l’enregistrement du PDF.
+   */
+  const handlePrintReport = async () => {
     if (!cycle) return;
     setPdfError(null);
-    setDownloading('report');
+    setPendingDocument('report-print');
+    let recording = false;
+    try {
+      const outcome = await openForPrint('report', cycle.id);
+      if (outcome === 'save') {
+        recording = true;
+        await downloadCycleReportPdf(cycle.id, cycle.cycleNumber);
+      }
+    } catch (err) {
+      setPdfError(
+        failureMessage(
+          err,
+          recording ? 'Enregistrement impossible.' : 'Impression impossible.',
+        ),
+      );
+    } finally {
+      setPendingDocument(null);
+    }
+  };
+
+  /** Boîte « Enregistrer sous » du rapport, sans ouvrir le fichier ensuite. */
+  const handleSaveReport = async () => {
+    if (!cycle) return;
+    setPdfError(null);
+    setPendingDocument('report-save');
     try {
       await downloadCycleReportPdf(cycle.id, cycle.cycleNumber);
     } catch (err) {
-      setPdfError(err instanceof Error ? err.message : 'Téléchargement impossible.');
+      setPdfError(failureMessage(err, 'Enregistrement impossible.'));
     } finally {
-      setDownloading(null);
+      setPendingDocument(null);
     }
   };
 
@@ -225,13 +279,26 @@ export function CycleDetailPage() {
   const handleDownloadCsv = async () => {
     if (!cycle) return;
     setCsvError(null);
-    setDownloading('csv');
+    setPendingDocument('csv');
     try {
       await downloadCycleCsv(cycle.id, cycle.cycleNumber, cycle.cycleDate);
     } catch (err) {
       setCsvError(err instanceof Error ? err.message : 'Export CSV impossible.');
     } finally {
-      setDownloading(null);
+      setPendingDocument(null);
+    }
+  };
+
+  /** Enregistre une pièce jointe, sans l’ouvrir ensuite. */
+  const handleSaveAttachment = async (attachmentId: number, filename: string) => {
+    setAttachError(null);
+    setSavingAttachmentId(attachmentId);
+    try {
+      await downloadAttachment(attachmentId, filename);
+    } catch (err) {
+      setAttachError(failureMessage(err, 'Enregistrement impossible.'));
+    } finally {
+      setSavingAttachmentId(null);
     }
   };
 
@@ -543,10 +610,10 @@ export function CycleDetailPage() {
    * Étiquettes : multi-pages (conforme) ou page unique (test).
    * Un cycle non conforme ne produit aucune étiquette.
    */
-  const canDownloadLabels =
+  const canPrintLabels =
     cycle.status === 'conforme' || cycle.status === 'test';
   const labelsButtonLabel =
-    cycle.status === 'test' ? 'Télécharger l’étiquette' : 'Télécharger les étiquettes';
+    cycle.status === 'test' ? 'Imprimer l’étiquette' : 'Imprimer les étiquettes';
   /** Export CSV utile seulement s’il existe au moins un exemplaire étiqueté. */
   const canExportCsv = cycle.items.some((item) => item.instances.length > 0);
 
@@ -593,18 +660,18 @@ export function CycleDetailPage() {
       </Card>
 
       <Card title="Documents">
-        {labelsDownloadWarning ? (
+        {labelsPrintWarning ? (
           <p className={styles.pdfWarning} role="alert">
-            {labelsDownloadWarning}
+            {labelsPrintWarning}
           </p>
         ) : null}
         <div className={styles.pdfActions}>
-          {canDownloadLabels ? (
+          {canPrintLabels ? (
             <Button
-              onClick={() => void handleDownloadLabels()}
-              disabled={downloading !== null}
+              onClick={() => void handlePrintLabels()}
+              disabled={pendingDocument !== null}
             >
-              {downloading === 'labels' ? 'Téléchargement…' : labelsButtonLabel}
+              {pendingDocument === 'labels' ? 'Préparation…' : labelsButtonLabel}
             </Button>
           ) : (
             <p className={styles.pdfHint}>
@@ -613,17 +680,24 @@ export function CycleDetailPage() {
           )}
           <Button
             variant="secondary"
-            onClick={() => void handleDownloadReport()}
-            disabled={downloading !== null}
+            onClick={() => void handlePrintReport()}
+            disabled={pendingDocument !== null}
           >
-            {downloading === 'report' ? 'Téléchargement…' : 'Télécharger le rapport'}
+            {pendingDocument === 'report-print' ? 'Préparation…' : 'Imprimer le rapport'}
+          </Button>
+          <Button
+            variant="secondary"
+            onClick={() => void handleSaveReport()}
+            disabled={pendingDocument !== null}
+          >
+            {pendingDocument === 'report-save' ? 'Préparation…' : 'Enregistrer le rapport'}
           </Button>
           <Button
             variant="secondary"
             onClick={() => void handleDownloadCsv()}
-            disabled={!canExportCsv || downloading !== null}
+            disabled={!canExportCsv || pendingDocument !== null}
           >
-            {downloading === 'csv' ? 'Export…' : 'Exporter CSV'}
+            {pendingDocument === 'csv' ? 'Export…' : 'Exporter CSV'}
           </Button>
         </div>
         {!canExportCsv ? (
@@ -700,11 +774,12 @@ export function CycleDetailPage() {
                     </Button>
                     <Button
                       variant="ghost"
+                      disabled={savingAttachmentId === att.id}
                       onClick={() =>
-                        void downloadAttachment(att.id, att.originalFilename)
+                        void handleSaveAttachment(att.id, att.originalFilename)
                       }
                     >
-                      Télécharger
+                      {savingAttachmentId === att.id ? 'Préparation…' : 'Enregistrer'}
                     </Button>
                     <Button
                       variant="ghost"

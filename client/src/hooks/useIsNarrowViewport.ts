@@ -2,8 +2,8 @@
  * Détection du viewport « étroit » (tiroir mobile vs sidebar fixe).
  *
  * S’aligne sur `breakpoints.sidebarCollapse` (900 px) — même seuil que le
- * layout AppLayout / Sidebar. Utile pour adapter le comportement (ex. ne pas
- * déclencher un téléchargement PDF automatique sur mobile).
+ * layout AppLayout / Sidebar. Sert à ne pas ouvrir automatiquement le PDF
+ * des étiquettes sur un écran étroit.
  */
 
 import { useEffect, useState } from 'react';

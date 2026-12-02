@@ -1,5 +1,5 @@
 /**
- * Section « À propos » des Paramètres (jalon L2).
+ * Section « À propos » des Paramètres.
  *
  * Version de l’application, système, licence AGPL-3.0, lien vers le code
  * source et emplacement des données. Le bouton demande au poste d’ouvrir

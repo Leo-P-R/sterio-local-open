@@ -118,6 +118,7 @@ describe('getCurrentMonthStats', () => {
     const stats = await getCurrentMonthStats(db, userId);
     assert.equal(stats.devicesSterilized, 3);
     assert.equal(stats.cyclesCount, 3);
+    assert.equal(stats.month, currentMonthDateBounds().dateFrom.slice(0, 7));
   });
 });
 

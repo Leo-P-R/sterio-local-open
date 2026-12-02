@@ -33,6 +33,9 @@ import {
   validateLabelDimensionsMm,
   type HistoryExportJobStatus,
   type LabelCodeType,
+  type LabelLayout,
+  type LabelLayoutBlock,
+  type LabelLayoutBlockId,
 } from '@sterio/shared';
 
 import { downloadExportArchive } from '../../api/export';
@@ -43,11 +46,13 @@ import {
 } from '../../api/history-export';
 import { restoreFromArchive } from '../../api/import';
 import {
+  fetchLabelLayout,
   fetchSettings,
   labelCodePreviewUrl,
   updateSettings,
 } from '../../api/settings';
 import { Button } from '../../components/Button';
+import { InfoHint } from '../../components/InfoHint';
 import { Card } from '../../components/Card';
 import { Input } from '../../components/Input';
 import { Modal } from '../../components/Modal';
@@ -88,6 +93,50 @@ function previewSize(widthMm: number, heightMm: number): {
 }
 
 /**
+ * Classe visuelle d’un bloc texte. Le symbole reste l’image PNG, pas un bloc texte.
+ */
+function previewBlockClass(id: LabelLayoutBlockId): string | null {
+  switch (id) {
+    case 'uniqueId':
+      return styles.previewId;
+    case 'deviceName':
+      return styles.previewName;
+    case 'dlu':
+      return styles.previewDlu;
+    case 'cycleNumber':
+    case 'sterilizer':
+    case 'sterilizedOn':
+      return styles.previewMeta;
+    case 'code':
+      return null;
+  }
+}
+
+/**
+ * Affiche les lignes calculées par le serveur, seulement si elles sont
+ * dessinées et qu’elles tiennent dans l’étiquette.
+ */
+function PreviewLayoutText({ block }: { block: LabelLayoutBlock }) {
+  if (!block.visible || !block.insidePage) {
+    return null;
+  }
+  const className = previewBlockClass(block.id);
+  if (!className) {
+    return null;
+  }
+  return (
+    <div className={className}>
+      {block.lines.map((line, index) => (
+        <span key={`${block.id}-${index}`}>
+          {index > 0 ? <br /> : null}
+          {line}
+        </span>
+      ))}
+    </div>
+  );
+}
+
+/**
  * Construit l’URL de l’aperçu PNG avec éventuel cache-bust après enregistrement.
  */
 function buildPreviewSrc(type: LabelCodeType, cacheBust: number): string {
@@ -108,6 +157,9 @@ export function ParametresPage() {
   const [savedCodeType, setSavedCodeType] =
     useState<LabelCodeType>(LABEL_DEFAULT_CODE_TYPE);
   const [previewCacheBust, setPreviewCacheBust] = useState(0);
+  /** Dernière mise en page reçue. `null` tant que le premier calcul n’a pas abouti. */
+  const [labelLayout, setLabelLayout] = useState<LabelLayout | null>(null);
+  const [previewLayoutError, setPreviewLayoutError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [exporting, setExporting] = useState(false);
@@ -204,6 +256,41 @@ export function ParametresPage() {
   const draftCodeType = codeType;
   const isBarCode = draftCodeType === 'code128';
   const previewCodeLabel = LABEL_CODE_TYPE_LABELS[draftCodeType];
+
+  // La mise en page attend la fin de la frappe : une requête par taille stable, pas par caractère.
+  useEffect(() => {
+    if (!validateLabelDimensionsMm(previewWidthMm, previewHeightMm).ok) {
+      return;
+    }
+
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => {
+      void fetchLabelLayout(
+        previewWidthMm,
+        previewHeightMm,
+        draftCodeType,
+        controller.signal,
+      )
+        .then((layout) => {
+          if (controller.signal.aborted) {
+            return;
+          }
+          setLabelLayout(layout);
+          setPreviewLayoutError(null);
+        })
+        .catch(() => {
+          if (controller.signal.aborted) {
+            return;
+          }
+          setPreviewLayoutError('Impossible de calculer l’aperçu.');
+        });
+    }, 300);
+
+    return () => {
+      window.clearTimeout(timer);
+      controller.abort();
+    };
+  }, [previewWidthMm, previewHeightMm, draftCodeType]);
 
   /** Navigation clavier (flèches) dans le groupe radio des types de code. */
   const handleCodeTypeKeyDown = (
@@ -325,7 +412,7 @@ export function ParametresPage() {
     try {
       await downloadExportArchive();
       setExportSuccess(
-        'Archive téléchargée. Conservez-la pour la traçabilité réglementaire.',
+        'Archive enregistrée. Conservez-la pour la traçabilité réglementaire.',
       );
     } catch (err) {
       setExportError(
@@ -339,7 +426,7 @@ export function ParametresPage() {
   };
 
   /**
-   * Lance l’export documentaire : modale + jauge jusqu’au téléchargement.
+   * Lance l’export documentaire : modale et jauge jusqu’à l’enregistrement.
    * La modale n’est pas fermable pendant la génération (évite une UX confuse).
    */
   const handleHistoryExport = async () => {
@@ -353,7 +440,7 @@ export function ParametresPage() {
         onProgress: (status) => setHistoryExportStatus(status),
       });
       setHistoryExportSuccess(
-        'Archive documentaire téléchargée. Conservez-la hors Stério si besoin.',
+        'Archive documentaire enregistrée. Conservez-la hors Stério si besoin.',
       );
       setHistoryExportOpen(false);
     } catch (err) {
@@ -545,7 +632,19 @@ export function ParametresPage() {
             </div>
 
             <div className={styles.labelsPreview}>
-              <h3 className={styles.sectionTitle}>Aperçu</h3>
+              <div className={styles.previewTitleRow}>
+                <h3 className={styles.sectionTitle}>Aperçu</h3>
+                <InfoHint label="Informations sur l’aperçu des étiquettes">
+                  {
+                    'Si la taille d’étiquette est réduite, certaines informations ne s’afficheront pas dessus. L’étiquette affiche toujours au minimum le code (QR Code, Data Matrix ou Code 128), l’identifiant unique (qui contient la date et le numéro de cycle), le nom du dispositif et la DLU.'
+                  }
+                </InfoHint>
+              </div>
+              {previewLayoutError ? (
+                <p className={styles.error} role="alert">
+                  {previewLayoutError}
+                </p>
+              ) : null}
               <div className={styles.previewStage} aria-live="polite">
                 {/*
                   Miroir simplifié de server/src/pdf/labels.ts (drawLabelPage) :
@@ -572,15 +671,23 @@ export function ParametresPage() {
                     }
                     aria-label={`Aperçu ${previewCodeLabel}`}
                   />
-                  {/* ZWSP après chaque tiret : wrap propre de l’identifiant. */}
-                  <div className={styles.previewId}>
-                    20260729-&#8203;S01-&#8203;158-&#8203;01
-                  </div>
-                  <div className={styles.previewName}>Pince mosquito</div>
-                  <div className={styles.previewDlu}>DLU 27/10/2026</div>
-                  <div className={styles.previewMeta}>Cycle n° 158</div>
-                  <div className={styles.previewMeta}>Autoclave 1</div>
-                  <div className={styles.previewMeta}>Stérilisé le 29/07/2026</div>
+                  {labelLayout ? (
+                    labelLayout.blocks.map((block) => (
+                      <PreviewLayoutText key={block.id} block={block} />
+                    ))
+                  ) : (
+                    <>
+                      {/* ZWSP après chaque tiret : wrap propre de l’identifiant. */}
+                      <div className={styles.previewId}>
+                        20260729-&#8203;S01-&#8203;158-&#8203;01
+                      </div>
+                      <div className={styles.previewName}>Pince mosquito</div>
+                      <div className={styles.previewDlu}>DLU 27/10/2026</div>
+                      <div className={styles.previewMeta}>Cycle n° 158</div>
+                      <div className={styles.previewMeta}>Autoclave 1</div>
+                      <div className={styles.previewMeta}>Stérilisé le 29/07/2026</div>
+                    </>
+                  )}
                 </div>
               </div>
               <p className={styles.previewCaption}>
@@ -595,7 +702,7 @@ export function ParametresPage() {
       <Card title="Sauvegarde Stério">
         <div className={styles.exportBlock}>
           <p className={styles.hint}>
-            Téléchargez une archive complète (données et pièces jointes) pour
+            Enregistrez une archive complète (données et pièces jointes) pour
             la conserver en toute sécurité ou restaurer Stério plus tard.
           </p>
           {exportError ? (
@@ -610,7 +717,7 @@ export function ParametresPage() {
           ) : null}
           <div className={styles.actions}>
             <Button onClick={() => void handleExport()} disabled={exporting}>
-              {exporting ? 'Préparation…' : 'Télécharger la sauvegarde'}
+              {exporting ? 'Préparation…' : 'Enregistrer la sauvegarde'}
             </Button>
           </div>
         </div>
@@ -689,7 +796,7 @@ export function ParametresPage() {
             >
               {historyExporting
                 ? 'Génération en cours…'
-                : 'Télécharger l’historique'}
+                : 'Enregistrer l’historique'}
             </Button>
           </div>
         </div>

@@ -18,8 +18,8 @@ const execPath =
 
 const store: StoreFolderContext = {
   windowsStore: true,
-  roamingAppData: 'C:\\Users\\Léo\\AppData\\Roaming',
-  localAppData: 'C:\\Users\\Léo\\AppData\\Local',
+  roamingAppData: 'C:\\Users\\Cabinet\\AppData\\Roaming',
+  localAppData: 'C:\\Users\\Cabinet\\AppData\\Local',
   execPath,
 };
 
@@ -58,24 +58,40 @@ describe('famille du paquet Store', () => {
 describe('chemin visible dans l’Explorateur', () => {
   it('pointe les données du paquet, y compris avec un accent dans le nom du compte', () => {
     assert.equal(
-      pathForExplorer('C:\\Users\\Léo\\AppData\\Roaming\\Sterio\\sterio-data', store),
-      'C:\\Users\\Léo\\AppData\\Local\\Packages\\Strio.Strio_n2wn62cxsvy6t\\LocalCache\\Roaming\\Sterio\\sterio-data',
+      pathForExplorer('C:\\Users\\Cabinet\\AppData\\Roaming\\Sterio\\sterio-data', store),
+      'C:\\Users\\Cabinet\\AppData\\Local\\Packages\\Strio.Strio_n2wn62cxsvy6t\\LocalCache\\Roaming\\Sterio\\sterio-data',
     );
     assert.equal(
-      pathForExplorer('C:\\Users\\Léo\\AppData\\Roaming\\Sterio\\sterio-data\\logs', store),
-      'C:\\Users\\Léo\\AppData\\Local\\Packages\\Strio.Strio_n2wn62cxsvy6t\\LocalCache\\Roaming\\Sterio\\sterio-data\\logs',
+      pathForExplorer('C:\\Users\\Cabinet\\AppData\\Roaming\\Sterio\\sterio-data\\logs', store),
+      'C:\\Users\\Cabinet\\AppData\\Local\\Packages\\Strio.Strio_n2wn62cxsvy6t\\LocalCache\\Roaming\\Sterio\\sterio-data\\logs',
+    );
+  });
+
+  it('traduit un PDF d’impression vers le cache réel du paquet', () => {
+    const cabinet: StoreFolderContext = {
+      windowsStore: true,
+      roamingAppData: 'C:\\Users\\Cabinet\\AppData\\Roaming',
+      localAppData: 'C:\\Users\\Cabinet\\AppData\\Local',
+      execPath,
+    };
+    assert.equal(
+      pathForExplorer(
+        'C:\\Users\\Cabinet\\AppData\\Roaming\\Sterio\\sterio-data\\impressions\\etiquettes.pdf',
+        cabinet,
+      ),
+      'C:\\Users\\Cabinet\\AppData\\Local\\Packages\\Strio.Strio_n2wn62cxsvy6t\\LocalCache\\Roaming\\Sterio\\sterio-data\\impressions\\etiquettes.pdf',
     );
   });
 
   it('laisse Documents et les dossiers de test à leur place', () => {
     assert.equal(
-      pathForExplorer('C:\\Users\\Léo\\Documents\\Sterio\\Sauvegardes', store),
-      'C:\\Users\\Léo\\Documents\\Sterio\\Sauvegardes',
+      pathForExplorer('C:\\Users\\Cabinet\\Documents\\Sterio\\Sauvegardes', store),
+      'C:\\Users\\Cabinet\\Documents\\Sterio\\Sauvegardes',
     );
     const unpacked: StoreFolderContext = { ...store, windowsStore: false, execPath: 'C:\\sterio\\Sterio.exe' };
     assert.equal(
-      pathForExplorer('C:\\Users\\Léo\\AppData\\Roaming\\Sterio\\sterio-data', unpacked),
-      'C:\\Users\\Léo\\AppData\\Roaming\\Sterio\\sterio-data',
+      pathForExplorer('C:\\Users\\Cabinet\\AppData\\Roaming\\Sterio\\sterio-data', unpacked),
+      'C:\\Users\\Cabinet\\AppData\\Roaming\\Sterio\\sterio-data',
     );
   });
 });

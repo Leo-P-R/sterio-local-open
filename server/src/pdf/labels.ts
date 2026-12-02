@@ -22,26 +22,22 @@ import { getLabelDimensions } from '../services/settings.js';
 import { embedPdfFonts, type EmbeddedPdfFonts } from './fonts.js';
 import { generateLabelCodePng } from './label-code.js';
 import {
+  computeLabelPageLayout,
+  wrapNameWithBudget,
+  type ConformLabelContent,
+} from './label-layout.js';
+import {
   fitFontSize,
   formatDateFrPdf,
   mmToPt,
-  truncateToWidth,
   wrapTextToLines,
-  wrapUniqueId,
 } from './units.js';
 
 /** Couleur texte principale des étiquettes (proche du vert sauge UI). */
 const INK = rgb(0.2, 0.28, 0.24);
 
 /** Une étiquette conforme = un exemplaire avec ses métadonnées figées. */
-interface LabelPayload {
-  uniqueId: string;
-  deviceName: string;
-  dluDate: string;
-  cycleNumber: number;
-  sterilizerName: string;
-  cycleDate: string;
-}
+type LabelPayload = ConformLabelContent;
 
 /** Contenu textuel de l’étiquette unique d’un cycle de test. */
 interface TestLabelPayload {
@@ -77,52 +73,6 @@ function collectLabels(cycle: Cycle): LabelPayload[] {
 }
 
 /**
- * Indique si le type de code produit un symbole carré (QR, Data Matrix).
- */
-function isSquareCodeType(type: LabelCodeType): boolean {
-  return type === 'qr' || type === 'datamatrix';
-}
-
-/**
- * Calcule les dimensions d’affichage (pt) et de rasterisation (px) du symbole
- * selon le type choisi dans les paramètres.
- *
- * - Carré (qr / datamatrix) : taille max bornée par la largeur utile et la hauteur
- *   de page, centré en haut ; le texte s’empile en dessous.
- * - Bande (code128) : pleine largeur utile, hauteur clampée pour rester scannable
- *   sans monopoliser l’étiquette ; le texte conserve la même pile qu’avant.
- */
-function computeCodeLayout(
-  labelCodeType: LabelCodeType,
-  contentWidth: number,
-  heightPt: number,
-  minSide: number,
-): { codeWidthPt: number; codeHeightPt: number; pixelWidth: number; pixelHeight: number } {
-  if (isSquareCodeType(labelCodeType)) {
-    const qrMax = Math.min(contentWidth, heightPt * 0.34, minSide * 0.45);
-    const codeSize = Math.max(18, qrMax);
-    const pixels = Math.max(96, Math.round(codeSize * 4));
-    return {
-      codeWidthPt: codeSize,
-      codeHeightPt: codeSize,
-      pixelWidth: pixels,
-      pixelHeight: pixels,
-    };
-  }
-
-  // Code 128 : bande horizontale pleine largeur, hauteur proportionnelle au petit côté.
-  const barHeight = Math.max(10, Math.min(contentWidth * 0.22, minSide * 0.16));
-  const pixelWidth = Math.max(96, Math.round(contentWidth * 4));
-  const pixelHeight = Math.max(48, Math.round(barHeight * 4));
-  return {
-    codeWidthPt: contentWidth,
-    codeHeightPt: barHeight,
-    pixelWidth,
-    pixelHeight,
-  };
-}
-
-/**
  * Dessine des lignes centrées ou alignées à gauche, en décrémentant y.
  * Retourne le nouveau y (sous la dernière ligne).
  */
@@ -148,33 +98,8 @@ function drawLines(
 }
 
 /**
- * Wrappe un libellé long ; ellipse uniquement en dernier recours
- * si le budget de lignes est dépassé (noms dispositif / stérilisateur).
- */
-function wrapNameWithBudget(
-  text: string,
-  font: PDFFont,
-  size: number,
-  maxWidth: number,
-  maxLines: number,
-): string[] {
-  const lines = wrapTextToLines(text, font, size, maxWidth);
-  if (lines.length <= maxLines) {
-    return lines;
-  }
-  const kept = lines.slice(0, maxLines);
-  const last = kept[maxLines - 1]!;
-  kept[maxLines - 1] = truncateToWidth(last, font, size, maxWidth);
-  return kept;
-}
-
-/**
  * Dessine une page d’étiquette conforme aux dimensions données.
- *
- * Priorité lisibilité (dès 20×30 mm) :
- * - identifiant et DLU : réduction de police + wrap, jamais tronqués ;
- * - n° de cycle et date : jamais tronqués ;
- * - noms longs : wrap multi-lignes, ellipse seulement en dernier recours.
+ * Les positions, tailles et textes viennent du calcul : rien n’est remesuré ici.
  */
 async function drawLabelPage(
   doc: PDFDocument,
@@ -185,168 +110,62 @@ async function drawLabelPage(
   labelCodeType: LabelCodeType,
 ): Promise<void> {
   const page = doc.addPage([widthPt, heightPt]);
-  const margin = Math.max(2.5, Math.min(widthPt, heightPt) * 0.04);
-  const contentWidth = widthPt - margin * 2;
-  const minSide = Math.min(widthPt, heightPt);
-  const bottomLimit = margin * 0.6;
+  const layout = computeLabelPageLayout(fonts, label, widthPt, heightPt, labelCodeType);
 
-  const { codeWidthPt, codeHeightPt, pixelWidth, pixelHeight } = computeCodeLayout(
-    labelCodeType,
-    contentWidth,
-    heightPt,
-    minSide,
-  );
+  for (const block of layout.blocks) {
+    if (!block.visible) {
+      continue;
+    }
 
-  const codePng = await generateLabelCodePng({
-    type: labelCodeType,
-    payload: label.uniqueId,
-    pixelWidth,
-    pixelHeight,
-  });
-  const codeImage = await doc.embedPng(codePng);
+    if (block.image) {
+      const codePng = await generateLabelCodePng({
+        type: labelCodeType,
+        payload: label.uniqueId,
+        pixelWidth: block.image.pixelWidth,
+        pixelHeight: block.image.pixelHeight,
+      });
+      const codeImage = await doc.embedPng(codePng);
+      page.drawImage(codeImage, {
+        x: block.image.x,
+        y: block.image.y,
+        width: block.image.width,
+        height: block.image.height,
+      });
+      continue;
+    }
 
-  let y = heightPt - margin - codeHeightPt;
-  page.drawImage(codeImage, {
-    x: margin + (contentWidth - codeWidthPt) / 2,
-    y,
-    width: codeWidthPt,
-    height: codeHeightPt,
-  });
-
-  // --- Identifiant unique (jamais tronqué) ---
-  const idPreferred = Math.max(3.2, minSide * 0.055);
-  const { size: idSize, lines: idLines } = wrapUniqueId(
-    label.uniqueId,
-    fonts.regular,
-    idPreferred,
-    contentWidth,
-    2.8,
-  );
-  y -= 2;
-  y = drawLines(
-    page,
-    idLines,
-    margin,
-    y - idSize,
-    idSize,
-    fonts.regular,
-    contentWidth,
-    true,
-    1,
-  );
-
-  // --- Nom du dispositif (wrap, ellipse en dernier recours) ---
-  const namePreferred = Math.max(4.5, minSide * 0.075);
-  const nameSize = Math.min(
-    namePreferred,
-    fitFontSize(label.deviceName.split(/\s+/)[0] ?? label.deviceName, fonts.bold, namePreferred, contentWidth, 3.5),
-  );
-  const nameMaxLines = y - bottomLimit > nameSize * 3.5 ? 2 : 1;
-  const nameLines = wrapNameWithBudget(
-    label.deviceName,
-    fonts.bold,
-    nameSize,
-    contentWidth,
-    nameMaxLines,
-  );
-  y -= 2;
-  y = drawLines(
-    page,
-    nameLines,
-    margin,
-    y - nameSize,
-    nameSize,
-    fonts.bold,
-    contentWidth,
-    false,
-    1,
-  );
-
-  // --- DLU (jamais tronquée) ---
-  const dluLabel = `DLU ${formatDateFrPdf(label.dluDate)}`;
-  const dluPreferred = Math.max(5, minSide * 0.09);
-  const dluSize = fitFontSize(dluLabel, fonts.bold, dluPreferred, contentWidth, 3.2);
-  // Contrôle final : si encore trop large (minSize atteint), wrap forcé.
-  const dluLines =
-    fonts.bold.widthOfTextAtSize(dluLabel, dluSize) <= contentWidth
-      ? [dluLabel]
-      : wrapTextToLines(dluLabel, fonts.bold, dluSize, contentWidth);
-  y -= 2;
-  y = drawLines(
-    page,
-    dluLines,
-    margin,
-    y - dluSize,
-    dluSize,
-    fonts.bold,
-    contentWidth,
-    false,
-    1,
-  );
-
-  // --- N° de cycle (jamais tronqué) + nom stérilisateur (wrap) ---
-  const metaPreferred = Math.max(3.5, minSide * 0.055);
-  const cyclePrefix = `Cycle n° ${label.cycleNumber}`;
-  const metaSize = fitFontSize(
-    cyclePrefix,
-    fonts.regular,
-    metaPreferred,
-    contentWidth,
-    2.8,
-  );
-  y -= 2;
-  if (y - metaSize > bottomLimit) {
-    page.drawText(cyclePrefix, {
-      x: margin,
-      y: y - metaSize,
-      size: metaSize,
-      font: fonts.regular,
-      color: INK,
-    });
-    y -= metaSize + 1;
-
-    const sterMaxLines = y - bottomLimit > metaSize * 2.5 ? 2 : 1;
-    const sterLines = wrapNameWithBudget(
-      label.sterilizerName,
-      fonts.regular,
-      metaSize,
-      contentWidth,
-      sterMaxLines,
-    );
-    y = drawLines(
-      page,
-      sterLines,
-      margin,
-      y - metaSize,
-      metaSize,
-      fonts.regular,
-      contentWidth,
-      false,
-      1,
-    );
+    for (const run of block.runs) {
+      page.drawText(run.text, {
+        x: run.x,
+        y: run.y,
+        size: run.size,
+        font: run.font === 'bold' ? fonts.bold : fonts.regular,
+        color: INK,
+      });
+    }
   }
+}
 
-  // --- Date de stérilisation (jamais tronquée) ---
-  const dateLine = `Stérilisé le ${formatDateFrPdf(label.cycleDate)}`;
-  const dateSize = fitFontSize(dateLine, fonts.regular, metaPreferred, contentWidth, 2.6);
-  const dateLines =
-    fonts.regular.widthOfTextAtSize(dateLine, dateSize) <= contentWidth
-      ? [dateLine]
-      : wrapTextToLines(dateLine, fonts.regular, dateSize, contentWidth);
-  if (y - dateSize > bottomLimit) {
-    y -= 1;
-    drawLines(
-      page,
-      dateLines,
-      margin,
-      y - dateSize,
-      dateSize,
-      fonts.regular,
-      contentWidth,
-      false,
-      1,
-    );
-  }
+/**
+ * PDF d’une seule étiquette conforme, même dessin que le cycle complet.
+ */
+export async function renderConformLabelPdf(
+  content: ConformLabelContent,
+  widthMm: number,
+  heightMm: number,
+  codeType: LabelCodeType,
+): Promise<Uint8Array> {
+  const doc = await PDFDocument.create();
+  const fonts = await embedPdfFonts(doc);
+  await drawLabelPage(
+    doc,
+    fonts,
+    content,
+    mmToPt(widthMm),
+    mmToPt(heightMm),
+    codeType,
+  );
+  return doc.save();
 }
 
 /**

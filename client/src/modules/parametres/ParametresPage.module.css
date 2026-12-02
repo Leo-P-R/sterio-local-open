@@ -39,6 +39,14 @@
   color: var(--sterio-text);
 }
 
+.previewTitleRow {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  column-gap: 0.5rem;
+  row-gap: 0.45rem;
+}
+
 .formColumn {
   display: flex;
   flex-direction: column;
@@ -168,6 +176,8 @@
   /* Échelle typo liée au petit côté (enfants en em). */
   font-size: calc(var(--preview-min-side) * 0.075);
   /* Largeur/hauteur pilotées en inline style (proportions mm). */
+  /* Un texte qui ne tient pas dans l’étiquette ne doit pas déborder du rectangle blanc. */
+  overflow: hidden;
 }
 
 .previewCodeSquare {

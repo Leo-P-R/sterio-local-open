@@ -1,7 +1,7 @@
 /**
  * Utilitaires de manipulation de dates pour les règles métier Stério.
  *
- * Les dates de cycle et DLU sont stockées en ISO `YYYY-MM-DD` (plan §1.4).
+ * Les dates de cycle et DLU sont stockées en ISO `YYYY-MM-DD`.
  */
 
 import { todayIsoDateLocal } from '@sterio/shared';

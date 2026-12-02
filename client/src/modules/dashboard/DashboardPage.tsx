@@ -7,15 +7,16 @@
 import { useCallback, useEffect, useState } from 'react';
 import { LayoutDashboard } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import type {
-  BackupAlert,
-  BackupRestoreOffer,
-  CycleListFilters,
-  CycleListItem,
-  CycleStatus,
-  CurrentMonthStats,
-  Operator,
-  Sterilizer,
+import {
+  formatCalendarMonthFr,
+  type BackupAlert,
+  type BackupRestoreOffer,
+  type CycleListFilters,
+  type CycleListItem,
+  type CycleStatus,
+  type CurrentMonthStats,
+  type Operator,
+  type Sterilizer,
 } from '@sterio/shared';
 
 import {
@@ -23,7 +24,12 @@ import {
   fetchBackupStatus,
   restoreLatestBackup,
 } from '../../api/backup';
-import { fetchCycles, fetchCurrentMonthStats } from '../../api/cycles';
+import {
+  downloadCycleReportPdf,
+  fetchCycles,
+  fetchCurrentMonthStats,
+} from '../../api/cycles';
+import { openForPrint } from '../../api/print';
 import { fetchOperators } from '../../api/operators';
 import { fetchSterilizers } from '../../api/sterilizers';
 import { Button } from '../../components/Button';
@@ -87,6 +93,29 @@ function toApiFilters(form: FilterForm, page: number): CycleListFilters {
 }
 
 /**
+ * Titres des deux cartes.
+ * Le mois est nommé seulement quand les chiffres sont là et que `YYYY-MM` est lisible.
+ * Pendant le chargement, en cas d’erreur, ou si le mois est illisible, le titre reste générique.
+ */
+function statCardTitles(
+  loading: boolean,
+  error: string | null,
+  month: string | undefined,
+): { devices: string; cycles: string } {
+  const monthName = month === undefined ? null : formatCalendarMonthFr(month);
+  if (loading || error !== null || monthName === null) {
+    return {
+      devices: 'Dispositifs stérilisés ce mois-ci',
+      cycles: 'Cycles ce mois-ci',
+    };
+  }
+  return {
+    devices: `Dispositifs stérilisés en ${monthName}`,
+    cycles: `Cycles en ${monthName}`,
+  };
+}
+
+/**
  * Page d’accueil : stats du mois, filtres, liste des cycles.
  */
 export function DashboardPage() {
@@ -100,10 +129,13 @@ export function DashboardPage() {
   const [operators, setOperators] = useState<Operator[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  /** Échec d’impression d’un rapport, distinct du chargement de la liste. */
+  const [reportError, setReportError] = useState<string | null>(null);
   const [backupAlert, setBackupAlert] = useState<BackupAlert | null>(null);
   const [restoreOffer, setRestoreOffer] = useState<BackupRestoreOffer | null>(null);
   const [restoring, setRestoring] = useState(false);
   const [restoreError, setRestoreError] = useState<string | null>(null);
+  const [printingReportId, setPrintingReportId] = useState<number | null>(null);
 
   const loadCatalog = useCallback(async () => {
     const [sters, ops] = await Promise.all([
@@ -117,6 +149,7 @@ export function DashboardPage() {
   const loadData = useCallback(async (filters: FilterForm, pageNum: number) => {
     setLoading(true);
     setError(null);
+    setReportError(null);
     try {
       const [monthStats, list] = await Promise.all([
         fetchCurrentMonthStats(),
@@ -197,7 +230,36 @@ export function DashboardPage() {
     }
   };
 
+  /**
+   * Ouvre le rapport du cycle dans le lecteur.
+   * Sans pont, retombe sur l’enregistrement du PDF.
+   */
+  const handlePrintReport = async (cycle: CycleListItem) => {
+    setReportError(null);
+    setPrintingReportId(cycle.id);
+    let recording = false;
+    try {
+      const outcome = await openForPrint('report', cycle.id);
+      if (outcome === 'save') {
+        recording = true;
+        await downloadCycleReportPdf(cycle.id, cycle.cycleNumber);
+      }
+    } catch (err) {
+      const fallback = recording
+        ? 'Enregistrement impossible.'
+        : 'Impression impossible.';
+      setReportError(
+        err instanceof Error && err.message.trim() !== ''
+          ? err.message
+          : fallback,
+      );
+    } finally {
+      setPrintingReportId(null);
+    }
+  };
+
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  const statTitles = statCardTitles(loading, error, stats?.month);
 
   return (
     <section className={pageStyles.page}>
@@ -217,7 +279,7 @@ export function DashboardPage() {
       ) : null}
 
       <div className={styles.statsGrid}>
-        <Card title="Dispositifs stérilisés (mois)">
+        <Card title={statTitles.devices}>
           <div className={styles.statCard}>
             <span className={styles.statValue}>
               {stats ? stats.devicesSterilized : '—'}
@@ -227,7 +289,7 @@ export function DashboardPage() {
             </span>
           </div>
         </Card>
-        <Card title="Cycles du mois">
+        <Card title={statTitles.cycles}>
           <div className={styles.statCard}>
             <span className={styles.statValue}>{stats ? stats.cyclesCount : '—'}</span>
             <span className={styles.statLabel}>Tous les cycles enregistrés</span>
@@ -237,6 +299,11 @@ export function DashboardPage() {
 
       <Card title="Cycles enregistrés">
         {error ? <p className={styles.error}>{error}</p> : null}
+        {reportError ? (
+          <p className={styles.error} role="alert">
+            {reportError}
+          </p>
+        ) : null}
         {loading ? (
           <p className={pageStyles.placeholder}>Chargement des cycles…</p>
         ) : items.length === 0 ? (
@@ -323,12 +390,16 @@ export function DashboardPage() {
                           >
                             Photos
                           </Link>
-                          <a
+                          <button
+                            type="button"
                             className={styles.linkButton}
-                            href={`/api/cycles/${cycle.id}/report.pdf`}
+                            disabled={printingReportId !== null}
+                            onClick={() => void handlePrintReport(cycle)}
                           >
-                            Rapport PDF
-                          </a>
+                            {printingReportId === cycle.id
+                              ? 'Préparation…'
+                              : 'Rapport PDF'}
+                          </button>
                         </div>
                       </td>
                     </tr>

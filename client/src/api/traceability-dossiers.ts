@@ -43,7 +43,7 @@ export async function deleteTraceabilityDossier(id: number): Promise<void> {
   });
 }
 
-/** Télécharge le PDF du dossier. */
+/** Propose l’enregistrement du PDF du dossier. */
 export function downloadTraceabilityDossierPdf(
   id: number,
   dossierCode: string,

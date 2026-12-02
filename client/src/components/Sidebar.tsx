@@ -9,6 +9,7 @@
  */
 
 import {
+  CircleHelp,
   FolderOpen,
   Gauge,
   LayoutDashboard,
@@ -202,6 +203,17 @@ export function Sidebar({ open, onClose, returnFocusRef }: SidebarProps) {
             />
           ))}
         </nav>
+
+        <div className={styles.helpSlot}>
+          <div className={styles.separator} role="separator" aria-hidden />
+          <NavItem
+            to="/aide"
+            label="Aide"
+            icon={CircleHelp}
+            drawerInactive={drawerInactive}
+            onClose={onClose}
+          />
+        </div>
       </aside>
     </>
   );

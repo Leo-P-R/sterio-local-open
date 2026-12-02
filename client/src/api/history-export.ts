@@ -1,7 +1,7 @@
 /**
  * Client API — export documentaire de l’historique (PDF + PJ + index).
  *
- * Flux : démarrer un job → poller la progression → télécharger le ZIP.
+ * Flux : démarrer un job → poller la progression → enregistrer le ZIP.
  */
 
 import type {
@@ -36,7 +36,7 @@ export function fetchHistoryExportStatus(
 }
 
 /**
- * Télécharge le ZIP une fois le job `ready`.
+ * Propose l’enregistrement du ZIP une fois le job `ready`.
  */
 export async function downloadHistoryExportFile(jobId: string): Promise<void> {
   const fallback = `sterio-historique.zip`;
@@ -105,7 +105,7 @@ export interface RunHistoryExportOptions {
 }
 
 /**
- * Enchaîne démarrage → polling → téléchargement jusqu’à succès ou erreur.
+ * Enchaîne démarrage → polling → enregistrement jusqu’à succès ou erreur.
  */
 export async function runHistoryExport(
   options: RunHistoryExportOptions = {},

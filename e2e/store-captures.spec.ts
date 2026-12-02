@@ -86,7 +86,7 @@ test('captures de la fiche Store', async () => {
     await page.getByRole('button', { name: 'Continuer' }).click();
     await page.getByLabel('Je confirme que les 5 points ci-dessus sont respectés').check();
     await page.getByRole('button', { name: 'Valider le cycle' }).click();
-    await expect(page.getByRole('button', { name: 'Télécharger les étiquettes' })).toBeVisible({
+    await expect(page.getByRole('button', { name: 'Imprimer les étiquettes' })).toBeVisible({
       timeout: 60_000,
     });
     await shot(page, '04-cycle.png');
@@ -96,6 +96,13 @@ test('captures de la fiche Store', async () => {
     await page.getByRole('link', { name: 'Dossiers traçabilité' }).click();
     await expect(page.getByRole('heading', { name: 'Dossiers traçabilité' })).toBeVisible();
     await shot(page, '05-dossiers.png');
+
+    // Preuve de la page Aide. Ce n’est pas une image de la fiche Store.
+    await page.getByRole('link', { name: 'Aide' }).click();
+    await expect(page.getByRole('heading', { name: 'Aide', exact: true })).toBeVisible();
+    const aideDir = path.join(repoRoot, 'e2e-results', 'aide');
+    fs.mkdirSync(aideDir, { recursive: true });
+    await page.screenshot({ path: path.join(aideDir, 'page-aide.png') });
   } finally {
     await closeSterio(launched.app);
   }

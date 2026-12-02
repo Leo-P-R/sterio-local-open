@@ -15,6 +15,7 @@ import { DossiersTracabilitePage } from './modules/dossiers-tracabilite/Dossiers
 import { NouveauDossierPage } from './modules/dossiers-tracabilite/NouveauDossierPage';
 import { EtiquettesPage } from './modules/etiquettes/EtiquettesPage';
 import { OperateursPage } from './modules/operateurs/OperateursPage';
+import { AidePage } from './modules/aide/AidePage';
 import { ParametresPage } from './modules/parametres/ParametresPage';
 import { SterilisateursPage } from './modules/sterilisateurs/SterilisateursPage';
 
@@ -39,6 +40,7 @@ export function App() {
             element={<NouveauDossierPage />}
           />
           <Route path="/parametres" element={<ParametresPage />} />
+          <Route path="/aide" element={<AidePage />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </AppLayout>

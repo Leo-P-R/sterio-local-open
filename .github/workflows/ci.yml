@@ -160,6 +160,48 @@ jobs:
           path: e2e-results/
           if-no-files-found: ignore
 
+      # Ces fichiers servent à essayer la version ; ils ne sont pas des fichiers de release.
+      - name: Conserver le DMG d'essai
+        if: success() && runner.os == 'macOS'
+        uses: actions/upload-artifact@v4
+        with:
+          name: recette-macos-dmg
+          path: release/Sterio-mac-universal.dmg
+          if-no-files-found: error
+
+      - name: Préparer la version portable d'essai
+        if: success() && runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $dest = Join-Path (Get-Location) 'release\recette-windows'
+          if (Test-Path -LiteralPath $dest) {
+            Remove-Item -LiteralPath $dest -Recurse -Force
+          }
+          Copy-Item -LiteralPath 'release\win-unpacked' -Destination $dest -Recurse
+          Copy-Item -LiteralPath 'desktop\recette\Tester-Sterio.cmd' -Destination $dest
+          Copy-Item -LiteralPath 'desktop\recette\LISEZ-MOI.txt' -Destination $dest
+          foreach ($name in @('Sterio.exe', 'Tester-Sterio.cmd', 'LISEZ-MOI.txt')) {
+            $path = Join-Path $dest $name
+            if (-not (Test-Path -LiteralPath $path)) {
+              throw "Fichier absent du dossier d'essai : $path"
+            }
+          }
+
+      - name: Vérifier l'essai Windows
+        if: success() && runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          ./desktop/scripts/verify-recette-windows.ps1 -UnpackedDir (Resolve-Path 'release\recette-windows').Path
+
+      - name: Conserver la version portable d'essai
+        if: success() && runner.os == 'Windows'
+        uses: actions/upload-artifact@v4
+        with:
+          name: recette-windows-portable
+          path: release/recette-windows/
+          if-no-files-found: error
+
   # Paquet Microsoft Store, non signé. Une copie est signée le temps
   # du test, avec un certificat jetable, puis le paquet est désinstallé.
   appx:

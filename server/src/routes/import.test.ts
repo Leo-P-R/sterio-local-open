@@ -1,5 +1,5 @@
 /**
- * Tests — route POST /api/import (jalon Import I3).
+ * Tests — route POST /api/import.
  */
 
 import assert from 'node:assert/strict';

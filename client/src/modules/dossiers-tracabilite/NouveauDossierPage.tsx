@@ -10,6 +10,7 @@ import { FolderPlus } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import type { SterilizedInstanceSearchHit } from '@sterio/shared';
 
+import { openForPrint } from '../../api/print';
 import { searchSterilizedInstances } from '../../api/sterilized-instances';
 import {
   createTraceabilityDossier,
@@ -126,9 +127,27 @@ export function NouveauDossierPage() {
         patientBirthDate: birthDate.trim(),
         uniqueIds: selected.map((s) => s.uniqueId),
       });
-      await downloadTraceabilityDossierPdf(dossier.id, dossier.dossierCode);
+      // Le dossier existe déjà : l’erreur porte sur le PDF, pas sur la création.
+      let pdfDelivery: 'opened' | 'save' = 'opened';
+      let recording = false;
+      try {
+        pdfDelivery = await openForPrint('dossier', dossier.id);
+        if (pdfDelivery === 'save') {
+          recording = true;
+          await downloadTraceabilityDossierPdf(dossier.id, dossier.dossierCode);
+        }
+      } catch (fileErr) {
+        setFormError(
+          fileErr instanceof Error && fileErr.message.trim() !== ''
+            ? fileErr.message
+            : recording
+              ? 'Enregistrement impossible.'
+              : 'Impression impossible.',
+        );
+        return;
+      }
       navigate('/dossiers-tracabilite', {
-        state: { createdCode: dossier.dossierCode },
+        state: { createdCode: dossier.dossierCode, pdfDelivery },
       });
     } catch (err) {
       setFormError(

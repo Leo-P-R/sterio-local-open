@@ -2,7 +2,7 @@
  * Styles globaux Stério — variables CSS dérivées des tokens et reset doux.
  *
  * La police Nunito est chargée via `@fontsource/nunito` dans `main.tsx`
- * (fichiers locaux, sans CDN — exigence AGENTS.md / PRD §10).
+ * (fichiers locaux, sans CDN).
  */
 
 :root {

@@ -1,5 +1,5 @@
 /**
- * Routes REST — statistiques du tableau de bord (plan §1.5, PRD §6.1).
+ * Routes REST — statistiques du tableau de bord (PRD §6.1).
  */
 
 import type { FastifyInstance } from 'fastify';

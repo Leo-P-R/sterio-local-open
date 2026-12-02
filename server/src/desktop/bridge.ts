@@ -45,6 +45,14 @@ export interface PickBackupDirectoryResult {
   message?: string;
 }
 
+/** Résultat de l’ouverture d’un PDF déjà écrit pour l’impression. */
+export interface OpenPrintedFileResult {
+  ok: boolean;
+  /** Le poste ne sait pas ouvrir un fichier (navigateur). */
+  unavailable?: boolean;
+  message?: string;
+}
+
 /**
  * Capacités du poste fournies au serveur au démarrage.
  * Les getters relisent l’état courant (le dossier ne change pas en cours
@@ -66,6 +74,18 @@ export interface DesktopBridge {
   /** Dossier de sauvegarde quand `config.json` n’en impose pas. */
   getDefaultBackupDirectory(): string;
   openDirectory(directory: string): Promise<OpenDesktopFolderResult>;
+  /**
+   * Vrai dans l’application : le PDF est écrit puis ouvert.
+   * Faux dans le navigateur : la route n’écrit rien, le client propose
+   * l’enregistrement déjà en place.
+   */
+  canOpenPrintedFiles(): boolean;
+  /**
+   * Ouvre un PDF déjà écrit. Le chemin est celui du processus.
+   * L’application le traduit pour l’Explorateur avant de lancer le lecteur :
+   * sous le paquet du Store, le lecteur ne voit pas le chemin virtuel.
+   */
+  openPrintedFile(absolutePath: string): Promise<OpenPrintedFileResult>;
   /** Boîte système « choisir un dossier ». Jamais un chemin venu du client. */
   pickBackupDirectory(): Promise<PickBackupDirectoryResult>;
   /** Dernier résultat connu. Ne déclenche pas de lecture réseau. */
@@ -114,8 +134,9 @@ export function defaultBackupDirectory(): string {
 }
 
 /**
- * Pont neutre : les informations sont vraies, l’ouverture de dossier non.
- * Utilisé par `npm run dev` et par les tests qui ne passent pas de pont.
+ * Pont neutre : les informations sont vraies, l’ouverture d’un dossier
+ * ou d’un fichier non. Utilisé par `npm run dev` et par les tests qui
+ * ne passent pas de pont.
  */
 export function createNeutralDesktopBridge(info: {
   appVersion: string;
@@ -138,6 +159,13 @@ export function createNeutralDesktopBridge(info: {
       ok: false,
       message:
         'L’ouverture d’un dossier est disponible dans l’application Stério, pas dans le navigateur.',
+    }),
+    canOpenPrintedFiles: () => false,
+    openPrintedFile: async () => ({
+      ok: false,
+      unavailable: true,
+      message:
+        'L’ouverture d’un fichier est disponible dans l’application Stério, pas dans le navigateur.',
     }),
     pickBackupDirectory: async () => ({
       ok: false,

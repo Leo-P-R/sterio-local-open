@@ -1,5 +1,5 @@
 /**
- * Tests unitaires — service de création de cycles (jalon M3).
+ * Tests unitaires — service de création de cycles.
  *
  * Vérifie : format et unicité des identifiants, séquence redémarrant à 1,
  * calcul DLU, mise à jour du compteur, motif requis en non-conformité,

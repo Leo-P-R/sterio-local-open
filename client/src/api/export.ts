@@ -5,7 +5,7 @@
 import { downloadBlob } from './download';
 
 /**
- * Télécharge l’archive de sauvegarde horodatée générée par `GET /api/export`.
+ * Propose l’enregistrement de l’archive de sauvegarde horodatée (`GET /api/export`).
  */
 export async function downloadExportArchive(): Promise<void> {
   const now = new Date();

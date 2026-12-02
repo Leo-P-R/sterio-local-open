@@ -1,5 +1,5 @@
 /**
- * Routes REST — opérateurs de stérilisation (plan §1.5, PRD §6.4).
+ * Routes REST — opérateurs de stérilisation (PRD §6.4).
  *
  * Préfixe : `/api/operators`
  */

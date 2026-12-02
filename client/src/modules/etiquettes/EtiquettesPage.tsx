@@ -1,5 +1,5 @@
 /**
- * Page Étiquettes — assistant d’enregistrement d’un cycle en 3 étapes (jalon M3).
+ * Page Étiquettes — assistant d’enregistrement d’un cycle en 3 étapes.
  *
  * Parcours normal : /etiquettes
  * Cycle de test (sans étape 2) : /etiquettes/test
@@ -21,6 +21,7 @@ import {
 } from '@sterio/shared';
 
 import { createCycle, downloadCycleLabelsPdf, uploadAttachments } from '../../api/cycles';
+import { openForPrint } from '../../api/print';
 import { fetchActiveDevices } from '../../api/devices';
 import { fetchActiveOperators } from '../../api/operators';
 import { fetchActiveSterilizers } from '../../api/sterilizers';
@@ -46,7 +47,7 @@ export function EtiquettesPage() {
   const navigate = useNavigate();
   const location = useLocation();
   const isTestMode = location.pathname.endsWith('/test');
-  /** Viewport étroit : pas de téléchargement PDF auto (UX mobile). */
+  /** Écran étroit : pas d’ouverture automatique des étiquettes. */
   const isNarrowViewport = useIsNarrowViewport();
   const { preferences, loading: prefsLoading, patchPreferences } =
     useUiPreferences();
@@ -279,24 +280,27 @@ export function EtiquettesPage() {
         }
       }
 
-      // Cycle conforme + desktop : téléchargement auto des étiquettes (PRD §6.5).
-      // Sur mobile/tablette (viewport ≤ 900 px), on redirige seulement — le PDF
-      // reste disponible via le bouton sur la fiche cycle (téléchargements auto
-      // peu fiables / intrusifs sur navigateur mobile).
-      let labelsDownloadWarning: string | undefined;
+      // Cycle conforme, écran assez large : ouverture des étiquettes pour
+      // l’impression (PRD §6.5). Un cycle de test ne s’ouvre pas tout seul.
+      // Sur un viewport étroit, on redirige seulement : le bouton de la fiche
+      // reste disponible.
+      let labelsPrintWarning: string | undefined;
       if (cycle.status === 'conforme' && !isNarrowViewport) {
         try {
-          await downloadCycleLabelsPdf(cycle.id, cycle.cycleNumber);
+          const outcome = await openForPrint('labels', cycle.id);
+          if (outcome === 'save') {
+            await downloadCycleLabelsPdf(cycle.id, cycle.cycleNumber);
+          }
         } catch (pdfErr) {
-          console.error('[sterio] Téléchargement des étiquettes échoué :', pdfErr);
-          labelsDownloadWarning =
-            'Le téléchargement automatique des étiquettes a échoué. Utilisez le bouton « Télécharger les étiquettes » ci-dessous pour réessayer.';
+          console.error('[sterio] Impression des étiquettes échouée :', pdfErr);
+          labelsPrintWarning =
+            'L’impression automatique des étiquettes a échoué. Utilisez le bouton « Imprimer les étiquettes » ci-dessous pour réessayer.';
         }
       }
 
       navigate(`/cycles/${cycle.id}`, {
-        state: labelsDownloadWarning
-          ? { labelsDownloadWarning }
+        state: labelsPrintWarning
+          ? { labelsPrintWarning }
           : undefined,
       });
     } catch (err) {

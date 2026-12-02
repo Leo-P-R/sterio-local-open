@@ -1,8 +1,8 @@
 /**
  * Fixture d'export réel et contrat du manifeste.
  *
- * Le fichier `server/test-fixtures/saas-export-v1.zip` est déposé par
- * l'orchestrateur. S'il est absent, le test échoue : on n'en fabrique pas
+ * Le fichier `server/test-fixtures/saas-export-v1.zip` doit être présent
+ * dans le dépôt. S'il est absent, le test échoue : on n'en fabrique pas
  * un autre. L'import doit retrouver un cycle conforme, un cycle non
  * conforme, une pièce jointe lisible et un dossier de traçabilité.
  * L'export produit ensuite a le même manifeste, les mêmes tables et les
@@ -33,7 +33,7 @@ const FIXTURE_PATH = path.resolve(__dirname, '../../test-fixtures/saas-export-v1
 
 const MISSING_FIXTURE =
   `Fixture absente : ${FIXTURE_PATH}. ` +
-  'Elle doit être déposée par l’orchestrateur. Ce test ne génère pas d’archive de remplacement.';
+  'Le fichier server/test-fixtures/saas-export-v1.zip doit être présent dans le dépôt. Ce test ne génère pas d’archive de remplacement.';
 
 function assertFixturePresent(): void {
   assert.ok(fs.existsSync(FIXTURE_PATH), MISSING_FIXTURE);

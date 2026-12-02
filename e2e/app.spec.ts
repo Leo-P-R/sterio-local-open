@@ -35,12 +35,28 @@ function assertQuietNetwork(launched: LaunchedApp): void {
   expect(launched.externalRequests, launched.externalRequests.join('\n')).toEqual([]);
 }
 
-async function waitForPdf(directory: string): Promise<Buffer> {
+function listPdfs(directory: string): string[] {
+  try {
+    return fs.readdirSync(directory).filter((file) => file.toLowerCase().endsWith('.pdf'));
+  } catch (error) {
+    const code = (error as NodeJS.ErrnoException).code;
+    if (code === 'ENOENT') {
+      return [];
+    }
+    throw error;
+  }
+}
+
+/** Attend un PDF complet. Un dossier encore absent compte comme vide. */
+async function waitForPdf(directory: string, already?: ReadonlySet<string>): Promise<Buffer> {
   const deadline = Date.now() + 45_000;
   while (Date.now() < deadline) {
-    const name = fs.readdirSync(directory).find((file) => file.toLowerCase().endsWith('.pdf'));
+    const name = listPdfs(directory).find((file) => !already?.has(file));
     if (name) {
-      return fs.readFileSync(path.join(directory, name));
+      const bytes = fs.readFileSync(path.join(directory, name));
+      if (bytes.subarray(0, 4).toString('utf8') === '%PDF') {
+        return bytes;
+      }
     }
     await new Promise((resolve) => setTimeout(resolve, 250));
   }
@@ -107,6 +123,7 @@ test('parcours cabinet, relance, réseau et menu', async () => {
     expect(menuLabels).toContain('Copier');
     expect(menuLabels).toContain('Coller');
     expect(menuLabels).toContain('Aide');
+    expect(menuLabels).toContain('Aide de Stério');
     expect(menuLabels).toContain('Ouvrir le dossier des données');
     expect(menuLabels).toContain('Ouvrir les journaux');
     expect(menuLabels).toContain('À propos de Stério');
@@ -148,18 +165,24 @@ test('parcours cabinet, relance, réseau et menu', async () => {
     await page.getByLabel('Je confirme que les 5 points ci-dessus sont respectés').check();
     await page.getByRole('button', { name: 'Valider le cycle' }).click();
 
-    await expect(page.getByRole('button', { name: 'Télécharger les étiquettes' })).toBeVisible({
+    await expect(page.getByRole('button', { name: 'Imprimer les étiquettes' })).toBeVisible({
       timeout: 60_000,
     });
-    let pdf: Buffer;
+    const impressionsDir = path.join(launched.dataDir, 'impressions');
+    let labelsPdf: Buffer;
     try {
-      pdf = await waitForPdf(launched.downloadDir);
+      labelsPdf = await waitForPdf(impressionsDir);
     } catch {
-      await page.getByRole('button', { name: 'Télécharger les étiquettes' }).click();
-      pdf = await waitForPdf(launched.downloadDir);
+      await page.getByRole('button', { name: 'Imprimer les étiquettes' }).click();
+      labelsPdf = await waitForPdf(impressionsDir);
     }
-    expect(pdf.subarray(0, 4).toString('utf8')).toBe('%PDF');
+    expect(labelsPdf.subarray(0, 4).toString('utf8')).toBe('%PDF');
     await shot(page, '06-cycle.png');
+
+    const reportsBefore = new Set(listPdfs(launched.downloadDir));
+    await page.getByRole('button', { name: 'Enregistrer le rapport' }).click();
+    const reportPdf = await waitForPdf(launched.downloadDir, reportsBefore);
+    expect(reportPdf.subarray(0, 4).toString('utf8')).toBe('%PDF');
 
     await page.getByRole('link', { name: 'Dossiers traçabilité' }).click();
     await expect(page.getByRole('heading', { name: 'Dossiers traçabilité' })).toBeVisible();
@@ -296,6 +319,62 @@ test('une base d’une autre version de PGlite affiche l’erreur, pas une fenê
     assertQuietNetwork(launched);
   } finally {
     await closeSterio(launched.app);
+    await removeLaunchDir(launched.dataDir);
+  }
+});
+
+test('l’aide s’ouvre depuis la barre, se filtre, et le menu Aide de Stério charge la page', async () => {
+  const launched = await launchSterio();
+  const { page, app } = launched;
+  try {
+    await expect(page.getByRole('heading', { name: 'Tableau de bord' })).toBeVisible({
+      timeout: 120_000,
+    });
+
+    await page.getByRole('link', { name: 'Aide' }).click();
+    await expect(page.getByRole('heading', { name: 'Aide', exact: true })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Premiers pas' })).toBeVisible();
+    await shot(page, '10-aide.png');
+
+    await page.getByLabel('Rechercher').fill('sterilisateur');
+    await expect(page.getByText('Le numéro de cycle proposé ne correspond pas')).toBeVisible();
+    await expect(page.getByText('La douchette écrit de mauvais caractères')).toHaveCount(0);
+    await shot(page, '11-aide-recherche.png');
+
+    await page.getByLabel('Rechercher').fill('douchette');
+    await page.getByText('La douchette écrit de mauvais caractères dans le logiciel patient.').click();
+    await expect(page.getByText('AZERTY ou QWERTY')).toBeVisible();
+    await shot(page, '12-aide-question.png');
+
+    await page.getByLabel('Rechercher').fill('zzaucunresultat');
+    await expect(page.getByText('Aucun résultat.')).toBeVisible();
+
+    await page.getByLabel('Rechercher').fill('');
+    await expect(page.getByRole('link', { name: 'Écrire un message' })).toHaveAttribute(
+      'href',
+      'mailto:bonjour@sterio.cloud',
+    );
+
+    await page.getByRole('link', { name: 'Tableau de bord' }).click();
+    await expect(page.getByRole('heading', { name: 'Tableau de bord' })).toBeVisible();
+    await app.evaluate(({ Menu }) => {
+      const help = Menu.getApplicationMenu()?.items.find((item) => item.label === 'Aide');
+      const entry = help?.submenu?.items.find((item) => item.label === 'Aide de Stério');
+      if (!entry) {
+        throw new Error('Entrée de menu absente.');
+      }
+      entry.click();
+    });
+    await expect(page.getByRole('heading', { name: 'Aide', exact: true })).toBeVisible();
+
+    await page.setViewportSize({ width: 390, height: 800 });
+    await page.getByRole('button', { name: 'Ouvrir le menu de navigation' }).click();
+    await expect(page.getByRole('link', { name: 'Aide' })).toBeVisible();
+    await shot(page, '13-aide-tiroir.png');
+
+    assertQuietNetwork(launched);
+  } finally {
+    await closeSterio(app);
     await removeLaunchDir(launched.dataDir);
   }
 });

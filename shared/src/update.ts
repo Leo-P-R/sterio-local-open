@@ -1,5 +1,5 @@
 /**
- * Comparaison de versions publiées (jalon L4).
+ * Comparaison de versions publiées.
  *
  * Aucune entrée-sortie : le client, les tests et la coquille partagent
  * les mêmes règles. La lecture de l’API GitHub reste dans `desktop/`.

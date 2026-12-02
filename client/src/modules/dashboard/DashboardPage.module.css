@@ -169,8 +169,13 @@
   border-radius: var(--sterio-radius-sm);
 }
 
+.linkButton:disabled {
+  color: var(--sterio-text-muted);
+  cursor: default;
+}
+
 /**
- * Sur le layout « cartes » mobile (≤ 720 px), garder les 3 liens Actions
+ * Sur le layout « cartes » mobile (≤ 720 px), garder les actions
  * sur une seule ligne maintenant que la cellule prend toute la largeur.
  */
 @media (max-width: 720px) {

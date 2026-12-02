@@ -1,6 +1,6 @@
 {
   "name": "sterio-local",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
   "license": "AGPL-3.0-only",
   "description": "Stério — traçabilité de la stérilisation, application locale mono-cabinet",
@@ -16,7 +16,7 @@
     "build": "npm run build -w @sterio/shared && npm run build -w @sterio/server && npm run build -w @sterio/client",
     "start": "npm run start -w @sterio/server -- --with-client",
     "lint": "npm run build -w @sterio/shared && npm run lint -w @sterio/shared && npm run lint -w @sterio/server && npm run lint -w @sterio/client && npm run lint -w @sterio/desktop",
-    "test": "npm run test -w @sterio/server && npm run test -w @sterio/desktop",
+    "test": "npm run test -w @sterio/server && npm run test -w @sterio/desktop && npm run test -w @sterio/client",
     "test:e2e": "playwright test -c e2e/playwright.config.ts",
     "desktop": "npm run build -w @sterio/shared && npm run build -w @sterio/client && npm run bundle -w @sterio/desktop && electron desktop/pack/main.cjs",
     "pack": "npm run build -w @sterio/shared && npm run build -w @sterio/client && npm run bundle -w @sterio/desktop && npm run dist -w @sterio/desktop",

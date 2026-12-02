@@ -7,8 +7,8 @@
  *
  * Pour la boîte « Enregistrer sous », le fichier part donc d’abord dans un
  * dossier temporaire, pendant que la boîte est ouverte. À la validation, on
- * le copie à l’endroit choisi. Un PDF est ensuite ouvert pour l’impression.
- * Le dossier forcé des tests écrit directement, sans boîte ni lecteur.
+ * le copie à l’endroit choisi. Il n’est pas ouvert ensuite : l’impression
+ * suit un autre chemin. Le dossier forcé des tests écrit directement, sans boîte.
  */
 
 import fs from 'node:fs';

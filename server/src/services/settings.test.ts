@@ -1,5 +1,5 @@
 /**
- * Tests — paramètres d’étiquette et préférences UI (jalon M6 + évolution post-M6).
+ * Tests — paramètres d’étiquette et préférences UI.
  */
 
 import assert from 'node:assert/strict';

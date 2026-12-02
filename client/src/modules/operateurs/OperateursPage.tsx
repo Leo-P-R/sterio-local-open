@@ -1,5 +1,5 @@
 /**
- * Page Opérateurs — liste des personnes réalisant les stérilisations (PRD §6.4, jalon M2).
+ * Page Opérateurs — liste des personnes réalisant les stérilisations (PRD §6.4).
  *
  * Ajout, renommage et archivage avec distinction visuelle actifs/archivés.
  */

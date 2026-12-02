@@ -76,6 +76,7 @@ export async function getCurrentMonthStats(
   db: SterioDb,
   userId: number,
 ): Promise<CurrentMonthStats> {
+  // Une seule paire de bornes : le libellé du mois et le SQL décrivent le même intervalle.
   const { dateFrom, dateTo } = currentMonthDateBounds();
 
   const [cyclesRow] = await db
@@ -107,6 +108,7 @@ export async function getCurrentMonthStats(
   return {
     devicesSterilized: Number(devicesRow?.value ?? 0),
     cyclesCount: cyclesRow?.value ?? 0,
+    month: dateFrom.slice(0, 7),
   };
 }
 

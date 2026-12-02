@@ -1,5 +1,5 @@
 /**
- * Route REST — import / restauration ZIP (plan §1.5, PRD §6.6).
+ * Route REST — import / restauration ZIP (PRD §6.6).
  *
  * `POST /api/import` recharge le dump Postgres (`data.json`) et remplace
  * `attachments/` par le contenu d’une archive exportée via `GET /api/export`.

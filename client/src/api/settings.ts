@@ -6,6 +6,7 @@ import type {
   AppSettings,
   LabelCodeType,
   LabelDimensions,
+  LabelLayout,
   UiPreferences,
   UpdateSettingsInput,
   UpdateUiPreferencesInput,
@@ -40,6 +41,26 @@ export function patchUiPreferences(
   return requestJson<UiPreferences>('/api/settings/preferences', {
     method: 'PATCH',
     body: JSON.stringify(input),
+  });
+}
+
+/**
+ * Mise en page de l’étiquette d’exemple pour la taille et le type saisis.
+ * `signal` permet d’abandonner l’appel quand la saisie change avant la réponse.
+ */
+export function fetchLabelLayout(
+  widthMm: number,
+  heightMm: number,
+  codeType: LabelCodeType,
+  signal?: AbortSignal,
+): Promise<LabelLayout> {
+  const params = new URLSearchParams({
+    widthMm: String(widthMm),
+    heightMm: String(heightMm),
+    codeType,
+  });
+  return requestJson<LabelLayout>(`/api/settings/label-layout?${params.toString()}`, {
+    signal,
   });
 }
 

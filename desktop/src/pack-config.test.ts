@@ -90,7 +90,7 @@ describe('configuration d’empaquetage', () => {
 });
 
 describe('paquet Microsoft Store', () => {
-  it('garde les chaînes d’identité telles que Léo les a copiées', () => {
+  it('garde les chaînes d’identité du paquet Store', () => {
     assert.equal(STORE_IDENTITY.identityName, 'Strio.Strio');
     assert.equal(STORE_IDENTITY.publisher, 'CN=633D9F4E-D651-4C47-8C75-2E678EE8382F');
     assert.equal(STORE_IDENTITY.publisherDisplayName, 'Stério');

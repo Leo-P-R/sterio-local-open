@@ -2,9 +2,9 @@
  * Pont Electron injecté dans le serveur (R2).
  *
  * Ouvre un dossier déjà choisi par la route (données, journaux ou
- * sauvegardes) et affiche la boîte « choisir un dossier ». Sur macOS,
- * il vérifie aussi la version publiée. Le serveur n’importe pas ce
- * module : seul le process principal l’importe.
+ * sauvegardes), un PDF d’impression, et affiche la boîte « choisir un
+ * dossier ». Sur macOS, il vérifie aussi la version publiée. Le serveur
+ * n’importe pas ce module : seul le process principal l’importe.
  */
 
 import fs from 'node:fs';
@@ -12,6 +12,7 @@ import fs from 'node:fs';
 import { BrowserWindow, dialog, shell } from 'electron';
 
 import type { DesktopBridge } from '../../server/src/desktop/bridge.js';
+import { shouldOpenPrintedFile } from './download-policy.js';
 import { withVersionCheckTraffic } from './network-audit.js';
 import { pathForExplorer, type StoreFolderContext } from './store-path.js';
 import { createVersionCheckController } from './version-check.js';
@@ -26,6 +27,11 @@ export function createElectronBridge(info: {
   defaultBackupDirectory: string;
   /** Absent hors du Store : les chemins visibles restent ceux du processus. */
   storeFolders?: StoreFolderContext;
+  /**
+   * Le PDF est quand même écrit. On ne lance pas le lecteur : un essai
+   * du paquet n’a souvent aucun programme associé aux PDF.
+   */
+  skipOpenPrintedFiles?: boolean;
 }): DesktopBridge {
   const storeFolders: StoreFolderContext = info.storeFolders ?? {
     windowsStore: false,
@@ -64,6 +70,21 @@ export function createElectronBridge(info: {
           ok: false,
           message: `Impossible d’ouvrir le dossier (${error}).`,
         };
+      }
+      return { ok: true };
+    },
+    // Vrai même quand le lecteur n’est pas lancé : la route écrit le fichier.
+    canOpenPrintedFiles: () => true,
+    openPrintedFile: async (absolutePath: string) => {
+      if (!shouldOpenPrintedFile(info.skipOpenPrintedFiles === true)) {
+        return { ok: true };
+      }
+      // Sous le paquet du Store, le lecteur n’a pas l’identité de l’application.
+      // Il ne voit que le dossier réel, pas le chemin virtuel du processus.
+      const explorerPath = pathForExplorer(absolutePath, storeFolders);
+      const error = await shell.openPath(explorerPath);
+      if (error) {
+        return { ok: false, message: error };
       }
       return { ok: true };
     },

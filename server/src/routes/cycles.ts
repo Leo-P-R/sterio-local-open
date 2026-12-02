@@ -1,5 +1,5 @@
 /**
- * Routes REST — cycles de stérilisation (plan §1.5, PRD §6.1 / §6.5).
+ * Routes REST — cycles de stérilisation (PRD §6.1 / §6.5).
  *
  * Préfixe : `/api/cycles`
  * - M3 : création et consultation par identifiant

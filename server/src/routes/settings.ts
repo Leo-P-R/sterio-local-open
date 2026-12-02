@@ -1,10 +1,11 @@
 /**
- * Routes REST — paramètres applicatifs (plan §1.5, PRD §6.6).
+ * Routes REST — paramètres applicatifs (PRD §6.6).
  *
  * - `GET /api/settings` : étiquettes + préférences UI ;
  * - `PUT /api/settings` : mise à jour des dimensions / type de code uniquement ;
  * - `PATCH /api/settings/preferences` : mise à jour partielle des préférences UI ;
- * - `GET /api/settings/code-preview.png` : aperçu PNG du symbole (payload d’exemple fixe).
+ * - `GET /api/settings/code-preview.png` : aperçu PNG du symbole (payload d’exemple fixe) ;
+ * - `GET /api/settings/label-layout` : blocs visibles de l’étiquette d’exemple.
  */
 
 import type { FastifyInstance } from 'fastify';
@@ -12,6 +13,7 @@ import type {
   AppSettings,
   LabelCodeType,
   LabelDimensions,
+  LabelLayout,
   UiPreferences,
   UpdateSettingsInput,
   UpdateUiPreferencesInput,
@@ -20,10 +22,12 @@ import {
   LABEL_CODE_TYPES,
   LABEL_SIDE_ABSOLUTE_MAX_MM,
   LABEL_SIDE_ABSOLUTE_MIN_MM,
+  validateLabelDimensionsMm,
 } from '@sterio/shared';
 
 import { getDb } from '../db/index.js';
 import { AppError } from '../errors.js';
+import { buildLabelLayout, PREVIEW_LABEL_CONTENT } from '../pdf/label-layout.js';
 import { generateLabelCodePng } from '../pdf/label-code.js';
 import {
   getAppSettings,
@@ -78,6 +82,41 @@ function resolvePreviewCodeType(
   }
 
   return queryType as LabelCodeType;
+}
+
+/** Entier strict en millimètres : « 0 » ou un nombre sans zéro de tête, sans décimale. */
+const STRICT_MILLIMETER = /^(0|[1-9]\d*)$/;
+
+/**
+ * Lit un paramètre dans l’URL brute.
+ * On ne passe pas par l’objet query de Fastify, qui peut transformer un nombre.
+ */
+function readRawQueryParam(url: string, name: string): string | undefined {
+  const query = url.split('?')[1] ?? '';
+  const value = new URLSearchParams(query).get(name);
+  return value === null ? undefined : value;
+}
+
+/**
+ * Lit un millimètre tel qu’il a été écrit.
+ * « 20.5 » ou une valeur absente est un refus, pas un arrondi.
+ */
+function parseMillimeterQuery(value: string | undefined, message: string): number {
+  if (value === undefined || !STRICT_MILLIMETER.test(value)) {
+    throw new AppError(message, 400, 'VALIDATION_ERROR');
+  }
+  return Number(value);
+}
+
+/** Type de code autorisé, sinon refus explicite. */
+function parseLabelCodeTypeQuery(value: string | undefined): LabelCodeType {
+  if (
+    value === undefined ||
+    !(LABEL_CODE_TYPES as readonly string[]).includes(value)
+  ) {
+    throw new AppError('Le type de code est invalide.', 400, 'VALIDATION_ERROR');
+  }
+  return value as LabelCodeType;
 }
 
 /** Schéma Fastify du corps de mise à jour des paramètres d’étiquette. */
@@ -151,6 +190,32 @@ export async function settingsRoutes(app: FastifyInstance): Promise<void> {
     { schema: { body: uiPreferencesBodySchema } },
     async (request): Promise<UiPreferences> => {
       return await updateUiPreferences(db(), requireUserId(request), request.body);
+    },
+  );
+
+  /**
+   * Mise en page de l’étiquette d’exemple pour une taille et un type de code.
+   * Les millimètres sont lus comme du texte : un nombre non entier est refusé.
+   * Aucune coordonnée n’est renvoyée, et aucune donnée du cabinet n’est lue.
+   */
+  app.get(
+    '/api/settings/label-layout',
+    async (request): Promise<LabelLayout> => {
+      requireUserId(request);
+      const widthMm = parseMillimeterQuery(
+        readRawQueryParam(request.url, 'widthMm'),
+        'La largeur doit être un nombre entier de millimètres.',
+      );
+      const heightMm = parseMillimeterQuery(
+        readRawQueryParam(request.url, 'heightMm'),
+        'La hauteur doit être un nombre entier de millimètres.',
+      );
+      const codeType = parseLabelCodeTypeQuery(readRawQueryParam(request.url, 'codeType'));
+      const dimensions = validateLabelDimensionsMm(widthMm, heightMm);
+      if (!dimensions.ok) {
+        throw new AppError(dimensions.message, 400, 'VALIDATION_ERROR');
+      }
+      return await buildLabelLayout(PREVIEW_LABEL_CONTENT, widthMm, heightMm, codeType);
     },
   );
 

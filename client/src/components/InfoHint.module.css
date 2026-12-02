@@ -1,0 +1,40 @@
+/**
+ * Bouton d’information. Le texte s’ouvre dans la modale partagée,
+ * pas dans la tuile qui porte l’icône.
+ */
+
+.root {
+  display: inline-flex;
+  justify-self: end;
+}
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  padding: 0;
+  border: none;
+  border-radius: var(--sterio-radius-pill);
+  background: none;
+  color: var(--sterio-text-muted);
+  cursor: pointer;
+}
+
+.button:hover {
+  color: var(--sterio-accent);
+}
+
+.button:focus-visible {
+  outline: 2px solid var(--sterio-accent);
+  outline-offset: 2px;
+}
+
+.text {
+  margin: 0;
+  color: var(--sterio-text);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 1.5;
+}

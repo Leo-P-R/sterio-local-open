@@ -1,5 +1,5 @@
 /**
- * Service métier — pièces jointes des cycles (PRD §6.1, plan §1.5, ADR 012).
+ * Service métier — pièces jointes des cycles (PRD §6.1, ADR 012).
  *
  * Binaires via `getStorage()` (driver local par défaut). Clé objet :
  * `users/{userId}/cycles/{cycleId}/attachments/{attachmentId}/{safeFilename}`.

@@ -9,6 +9,8 @@
 import type { MenuItemConstructorOptions } from 'electron';
 
 export interface MenuActions {
+  /** Affiche la page Aide. */
+  showHelp: () => void;
   /** Affiche Paramètres → À propos. */
   showAbout: () => void;
   /** Ouvre le dossier des données dans le gestionnaire de fichiers. */
@@ -50,6 +52,8 @@ export function buildMenuTemplate(actions: MenuActions): MenuItemConstructorOpti
   const helpMenu: MenuItemConstructorOptions = {
     label: 'Aide',
     submenu: [
+      { label: 'Aide de Stério', accelerator: 'F1', click: actions.showHelp },
+      { type: 'separator' },
       { label: 'Ouvrir le dossier des données', click: actions.openDataDir },
       { label: 'Ouvrir les journaux', click: actions.openLogsDir },
       { type: 'separator' },

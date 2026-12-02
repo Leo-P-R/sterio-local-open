@@ -1,5 +1,5 @@
 /**
- * Routes REST — catalogue des dispositifs médicaux (plan §1.5, PRD §6.2).
+ * Routes REST — catalogue des dispositifs médicaux (PRD §6.2).
  *
  * Préfixe : `/api/devices`
  * Query `activeOnly=true` : ne retourne que les dispositifs non archivés (préparation M3).

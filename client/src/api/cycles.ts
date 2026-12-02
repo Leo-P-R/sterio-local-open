@@ -70,7 +70,7 @@ export function deleteCycle(id: number): Promise<void> {
   });
 }
 
-/** Télécharge le PDF d’étiquettes (conforme multi-pages ou test 1 page). */
+/** Propose l’enregistrement du PDF d’étiquettes (conforme multi-pages ou test 1 page). */
 export function downloadCycleLabelsPdf(id: number, cycleNumber: number): Promise<void> {
   return downloadBlob(
     `/api/cycles/${id}/labels.pdf`,
@@ -78,7 +78,7 @@ export function downloadCycleLabelsPdf(id: number, cycleNumber: number): Promise
   );
 }
 
-/** Télécharge le PDF rapport A4 d’un cycle (PRD §8.1). */
+/** Propose l’enregistrement du PDF rapport A4 d’un cycle (PRD §8.1). */
 export function downloadCycleReportPdf(id: number, cycleNumber: number): Promise<void> {
   return downloadBlob(
     `/api/cycles/${id}/report.pdf`,
@@ -87,7 +87,7 @@ export function downloadCycleReportPdf(id: number, cycleNumber: number): Promise
 }
 
 /**
- * Télécharge l’export CSV d’un cycle (1 ligne = 1 exemplaire / étiquette).
+ * Propose l’enregistrement de l’export CSV d’un cycle (1 ligne = 1 exemplaire / étiquette).
  * Destiné à l’import dans un logiciel tiers de génération d’étiquettes.
  */
 export function downloadCycleCsv(
@@ -141,7 +141,7 @@ export async function uploadAttachments(
   return (await response.json()) as Attachment[];
 }
 
-/** URL d’aperçu / téléchargement d’une pièce jointe. */
+/** URL d’aperçu ou d’enregistrement d’une pièce jointe. */
 export function attachmentFileUrl(id: number): string {
   return `/api/attachments/${id}/file`;
 }
@@ -166,7 +166,7 @@ export function renameAttachment(
   });
 }
 
-/** Télécharge une pièce jointe via le navigateur. */
+/** Propose l’enregistrement d’une pièce jointe. */
 export function downloadAttachment(id: number, filename: string): Promise<void> {
   return downloadBlob(attachmentFileUrl(id), filename);
 }

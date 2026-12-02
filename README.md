@@ -7,7 +7,7 @@ compte et sans paiement. Les données restent sur l’ordinateur du cabinet.
 On y enregistre les dispositifs, les stérilisateurs et les opérateurs, puis
 chaque cycle : composition de la charge, contrôle de conformité, étiquettes
 à imprimer et historique. Un cycle non conforme est conservé, sans étiquette.
-Les dossiers de traçabilité et les rapports se téléchargent en PDF.
+Les dossiers de traçabilité et les rapports s’impriment ou s’enregistrent en PDF.
 
 Le code source est sur <https://github.com/Leo-P-R/sterio-local-open>,
 sous licence [AGPL-3.0-only](LICENSE). Le nom « Stério » et le logo ne sont
@@ -77,6 +77,10 @@ Paramètres → À propos.
 
 Ce dossier contient la base, les pièces jointes, les journaux et les
 réglages propres au poste.
+
+Les PDF ouverts par Imprimer sont des fichiers temporaires dans
+`impressions/`, retirés au bout de 24 heures. Rien d’autre de ce dossier
+n’est supprimé.
 
 ## Sauvegardes
 

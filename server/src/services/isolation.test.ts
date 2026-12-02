@@ -1,5 +1,5 @@
 /**
- * Tests d'isolation multi-tenant (jalon S3) — cabinets A/B indépendants.
+ * Tests d'isolation multi-tenant — cabinets A/B indépendants.
  */
 
 import assert from 'node:assert/strict';

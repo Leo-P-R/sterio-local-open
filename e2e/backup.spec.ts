@@ -90,7 +90,7 @@ test('sauvegarder, effacer les données, restaurer le cycle proposé', async () 
     await page.getByRole('button', { name: 'Continuer' }).click();
     await page.getByLabel('Je confirme que les 5 points ci-dessus sont respectés').check();
     await page.getByRole('button', { name: 'Valider le cycle' }).click();
-    await expect(page.getByRole('button', { name: 'Télécharger les étiquettes' })).toBeVisible({
+    await expect(page.getByRole('button', { name: 'Imprimer les étiquettes' })).toBeVisible({
       timeout: 60_000,
     });
 

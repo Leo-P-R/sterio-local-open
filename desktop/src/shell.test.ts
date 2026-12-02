@@ -11,9 +11,15 @@ import { describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
 import { readWorkstationConfig, writeWorkstationConfig } from './config-file.js';
-import { downloadDestination, safeDownloadFilename, shouldOpenDownloadedFile } from './download-policy.js';
+import {
+  downloadDestination,
+  safeDownloadFilename,
+  shouldOpenDownloadedFile,
+  shouldOpenPrintedFile,
+} from './download-policy.js';
 import { LOG_MAX_BYTES, openLogFile } from './log-file.js';
 import { classifyNavigation } from './navigation.js';
+import { buildMenuTemplate } from './menu.js';
 import { isLocalRequestUrl, shouldAuditFetchUrl, shouldAuditTcpHost } from './network-policy.js';
 import { GITHUB_LATEST_RELEASE_URL } from './version-check.js';
 import { renderErrorHtml, renderSplashHtml } from './pages.js';
@@ -64,6 +70,24 @@ describe('emplacements', () => {
   });
 });
 
+describe('menu', () => {
+  it('place Aide de Stério en tête du menu Aide, avec F1', () => {
+    const template = buildMenuTemplate({
+      platform: 'linux',
+      showHelp: () => undefined,
+      showAbout: () => undefined,
+      openDataDir: () => undefined,
+      openLogsDir: () => undefined,
+    });
+    const help = template.find((item) => item.label === 'Aide');
+    const submenu = help?.submenu;
+    assert.ok(Array.isArray(submenu));
+    const first = submenu[0];
+    assert.equal(first && 'label' in first ? first.label : '', 'Aide de Stério');
+    assert.equal(first && 'accelerator' in first ? first.accelerator : '', 'F1');
+  });
+});
+
 describe('navigation', () => {
   const origin = 'http://127.0.0.1:4312';
 
@@ -71,6 +95,19 @@ describe('navigation', () => {
     assert.equal(classifyNavigation(`${origin}/parametres`, origin), 'allow');
     assert.equal(classifyNavigation(`blob:${origin}/uuid`, origin), 'allow');
     assert.equal(classifyNavigation('https://github.com/Leo-P-R/sterio-local-open', origin), 'external');
+    assert.equal(classifyNavigation('mailto:bonjour@sterio.cloud', origin), 'external');
+    assert.equal(
+      classifyNavigation('mailto:bonjour@sterio.cloud?subject=Aide', origin),
+      'external',
+    );
+    assert.equal(classifyNavigation('mailto:bonjour@sterio.cloud?cc=autre@example.com', origin), 'deny');
+    assert.equal(classifyNavigation('mailto:bonjour@sterio.cloud?bcc=autre@example.com', origin), 'deny');
+    assert.equal(classifyNavigation('mailto:autre@example.com', origin), 'deny');
+    assert.equal(classifyNavigation('mailto:bonjour@sterio.cloud.evil', origin), 'deny');
+    assert.equal(
+      classifyNavigation('mailto:bonjour@sterio.cloud,autre@example.com', origin),
+      'deny',
+    );
     assert.equal(classifyNavigation('http://evil.example/x', origin), 'deny');
     assert.equal(classifyNavigation('file:///etc/passwd', origin), 'deny');
     assert.equal(classifyNavigation('sterio://journaux', origin), 'deny');
@@ -166,8 +203,10 @@ describe('téléchargements', () => {
     assert.equal(forced.interactive, false);
     assert.equal(path.basename(forced.defaultPath), 'mauvais_nom_.pdf');
     assert.equal(shouldOpenDownloadedFile(forced.defaultPath, forced.interactive), false);
-    assert.equal(shouldOpenDownloadedFile('/tmp/a.PDF', true), true);
+    assert.equal(shouldOpenDownloadedFile('/tmp/a.PDF', true), false);
     assert.equal(shouldOpenDownloadedFile('/tmp/a.csv', true), false);
+    assert.equal(shouldOpenPrintedFile(false), true);
+    assert.equal(shouldOpenPrintedFile(true), false);
     assert.equal(safeDownloadFilename(''), 'fichier');
   });
 });

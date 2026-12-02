@@ -42,9 +42,22 @@ export function downloadDestination(options: {
 }
 
 /**
- * Un PDF choisi par l’utilisateur s’ouvre dans l’application du système,
- * pour qu’il puisse l’imprimer. Le dossier forcé des tests ne lance rien.
+ * La boîte « Enregistrer sous » reste. Le fichier n’est plus ouvert ensuite :
+ * l’impression a son propre geste.
+ *
+ * Les paramètres restent pour l’appel déjà en place.
  */
 export function shouldOpenDownloadedFile(filePath: string, interactive: boolean): boolean {
-  return interactive && filePath.toLowerCase().endsWith('.pdf');
+  void filePath;
+  void interactive;
+  return false;
+}
+
+/**
+ * Le PDF d’impression s’ouvre dans le lecteur, sauf quand le lancement
+ * demande de ne pas le faire. Le fichier, lui, est écrit dans les deux cas.
+ * Le pont Electron s’en sert : la décision se vérifie sans charger Electron.
+ */
+export function shouldOpenPrintedFile(skipOpen: boolean): boolean {
+  return !skipOpen;
 }

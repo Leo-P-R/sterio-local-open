@@ -201,6 +201,9 @@ try {
   # dans son dossier de sauvegarde. C'est cet écrit, pas un script lancé
   # à côté, qui prouve que Documents n'est pas redirigé.
   $env:STERIO_BACKUP_PROBE = '1'
+  # Le process enfant hérite de l'environnement. La sonde écrit un PDF
+  # dans impressions/ et journalise le chemin que l'Explorateur voit.
+  $env:STERIO_PRINT_PROBE = '1'
   Start-Process -FilePath $exe.FullName | Out-Null
 
   $dataDir = Join-Path $env:LOCALAPPDATA "Packages\$family\LocalCache\Roaming\Sterio\sterio-data"
@@ -279,6 +282,52 @@ try {
   }
   Write-Step "Documents n'est pas redirigé dans le paquet."
 
+  # Le fichier au chemin réel est la preuve. On n'attend pas qu'un
+  # lecteur PDF s'ouvre : la CI peut ne pas en avoir.
+  $printDeadline = (Get-Date).AddSeconds(60)
+  $printPath = $null
+  while ((Get-Date) -lt $printDeadline) {
+    $printLog = Get-Content -LiteralPath $log -Raw -ErrorAction SilentlyContinue
+    if ($printLog) {
+      $printMatch = [regex]::Match($printLog, '\[sterio\] Impression sonde : (.+)')
+      if ($printMatch.Success) {
+        $printPath = $printMatch.Groups[1].Value.Trim()
+        break
+      }
+    }
+    Start-Sleep -Seconds 2
+  }
+  if ([string]::IsNullOrWhiteSpace($printPath)) {
+    throw "Le journal ne contient pas la ligne d'impression sonde."
+  }
+  Write-Step "Impression sonde : $printPath"
+  if ($printPath -notlike '*\Packages\*' -or $printPath -notlike '*\LocalCache\Roaming\Sterio\sterio-data\impressions\*') {
+    throw "Le PDF d'impression n'est pas dans le dossier du paquet : $printPath"
+  }
+  if (-not (Test-Path -LiteralPath $printPath)) {
+    throw "Le PDF d'impression n'est pas visible à ce chemin : $printPath"
+  }
+  $printStream = [System.IO.File]::Open(
+    $printPath,
+    [System.IO.FileMode]::Open,
+    [System.IO.FileAccess]::Read,
+    [System.IO.FileShare]::ReadWrite
+  )
+  try {
+    $printHeader = New-Object byte[] 4
+    $printRead = $printStream.Read($printHeader, 0, 4)
+  } finally {
+    $printStream.Dispose()
+  }
+  if ($printRead -ne 4) {
+    throw "Le fichier d'impression est trop court : $printPath"
+  }
+  $printMagic = [System.Text.Encoding]::ASCII.GetString($printHeader)
+  if ($printMagic -ne '%PDF') {
+    throw "Le fichier d'impression ne commence pas par %PDF : $printPath"
+  }
+  Write-Step "Le PDF d'impression est visible au chemin réel du paquet."
+
   Get-Process -Name 'Sterio' -ErrorAction SilentlyContinue | Stop-Process -Force
   Start-Sleep -Seconds 2
   Write-Step 'Désinstallation'
@@ -293,6 +342,7 @@ try {
   }
   Write-Step 'Désinstallé. La sonde dans Documents est toujours là.'
 } finally {
+  Remove-Item -Path 'Env:STERIO_PRINT_PROBE' -ErrorAction SilentlyContinue
   Get-Process -Name 'Sterio' -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
   if ($installed -and $packageFullName) {
     Remove-AppxPackage -Package $packageFullName -ErrorAction SilentlyContinue

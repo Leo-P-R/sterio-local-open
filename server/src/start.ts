@@ -16,6 +16,7 @@ import type { FastifyInstance } from 'fastify';
 import { buildApp, buildVersionMismatchApp } from './app.js';
 import { startBackupScheduler, type BackupScheduler } from './services/backup.js';
 import { createNeutralDesktopBridge, type DesktopBridge } from './desktop/bridge.js';
+import { cleanupExpiredPrintFiles } from './desktop/print-files.js';
 import {
   bindRunningDatabase,
   openPersistentDatabase,
@@ -82,6 +83,10 @@ async function listenMismatch(message: string, port: number): Promise<RunningSte
 export async function startSterioServer(
   options: StartSterioServerOptions,
 ): Promise<RunningSterioServer> {
+  // Les impressions de plus d’un jour sont retirées avant d’ouvrir la base.
+  // Un dossier encore absent, au premier lancement, ne bloque pas le démarrage.
+  cleanupExpiredPrintFiles(options.dataDir);
+
   let opened: PersistentDatabase | null = null;
 
   try {

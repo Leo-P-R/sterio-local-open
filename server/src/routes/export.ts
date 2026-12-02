@@ -1,5 +1,5 @@
 /**
- * Route REST — export / sauvegarde complète (plan §1.5, PRD §6.6).
+ * Route REST — export / sauvegarde complète (PRD §6.6).
  *
  * `GET /api/export` → archive ZIP horodatée (manifest.json + data.json + attachments/).
  * Dump JSON Postgres portable — pas de `sterio.db` (ADR 003).

@@ -1,7 +1,7 @@
 /**
  * Chargement des polices embarquées pour la génération PDF (accents français).
  *
- * Emplacement : `server/src/pdf/` (plan §1.2). DejaVu Sans en local (pas de CDN).
+ * Emplacement : `server/src/pdf/`. DejaVu Sans en local (pas de CDN).
  */
 
 import fs from 'node:fs';

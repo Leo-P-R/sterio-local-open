@@ -2,7 +2,7 @@
  * Package partagé Stério — types et constantes communs au client et au serveur.
  *
  * Ce module centralise les contrats de données pour éviter les divergences
- * entre l’API Fastify et le front React (PRD §9, plan §1.5).
+ * entre l’API Fastify et le front React (PRD §9).
  */
 
 /** Statuts possibles d’un cycle de stérilisation (PRD §7). */
@@ -47,7 +47,7 @@ export interface LabelDimensions {
   labelCodeType: LabelCodeType;
 }
 
-/** Corps de mise à jour des paramètres d’étiquette (PRD §6.6, plan §1.5). */
+/** Corps de mise à jour des paramètres d’étiquette (PRD §6.6). */
 export interface UpdateSettingsInput {
   labelWidthMm: number;
   labelHeightMm: number;
@@ -228,7 +228,7 @@ export interface DesktopAbout {
 }
 
 /**
- * Vérification de version sur macOS (jalon L4).
+ * Vérification de version sur macOS.
  * `availableVersion` est sans le `v`, prêt pour le bandeau.
  * `unsupported` : Linux, Windows, ou le navigateur de développement.
  * Une erreur réseau devient `unavailable` et n’est pas affichée.
@@ -328,6 +328,42 @@ export function validateLabelDimensionsMm(
     };
   }
   return { ok: true };
+}
+
+/**
+ * Blocs d’une étiquette conforme, dans l’ordre d’empilement.
+ * `code` est le symbole ; les autres sont du texte.
+ */
+export type LabelLayoutBlockId =
+  | 'code'
+  | 'uniqueId'
+  | 'deviceName'
+  | 'dlu'
+  | 'cycleNumber'
+  | 'sterilizer'
+  | 'sterilizedOn';
+
+/**
+ * Présence d’un bloc sur l’étiquette, sans coordonnées.
+ * `lines` reprend le texte réellement prévu (déjà coupé en lignes).
+ * `visible` : le bloc est dessiné. `insidePage` : il tient dans la page.
+ */
+export interface LabelLayoutBlock {
+  id: LabelLayoutBlockId;
+  lines: string[];
+  visible: boolean;
+  insidePage: boolean;
+}
+
+/**
+ * Mise en page calculée pour une taille et un type de code donnés.
+ * Sert à l’aperçu : le contenu d’exemple est fixe, les coordonnées restent côté serveur.
+ */
+export interface LabelLayout {
+  widthMm: number;
+  heightMm: number;
+  codeType: LabelCodeType;
+  blocks: LabelLayoutBlock[];
 }
 
 // ---------------------------------------------------------------------------
@@ -581,7 +617,7 @@ export interface CycleListResponse {
   pageSize: number;
 }
 
-/** Filtres combinables de la liste des cycles (plan §1.5). */
+/** Filtres combinables de la liste des cycles. */
 export interface CycleListFilters {
   /** Date de début incluse (`YYYY-MM-DD`). */
   dateFrom?: string;
@@ -608,6 +644,44 @@ export interface CurrentMonthStats {
   devicesSterilized: number;
   /** Nombre de cycles enregistrés ce mois (tous statuts). */
   cyclesCount: number;
+  /** Mois calendaire utilisé pour les chiffres, format `YYYY-MM`. */
+  month: string;
+}
+
+/**
+ * Noms français des mois, index 0 = janvier.
+ * Tableau fixe : le libellé ne dépend pas de l’horloge ni du fuseau.
+ */
+const CALENDAR_MONTHS_FR = [
+  'janvier',
+  'février',
+  'mars',
+  'avril',
+  'mai',
+  'juin',
+  'juillet',
+  'août',
+  'septembre',
+  'octobre',
+  'novembre',
+  'décembre',
+] as const;
+
+/** `YYYY-MM` avec un mois de 01 à 12, rien d’autre. */
+const CALENDAR_MONTH_PATTERN = /^(\d{4})-(0[1-9]|1[0-2])$/;
+
+/**
+ * Nom français du mois, en minuscules et sans l’année.
+ * N’accepte que `YYYY-MM`. Retourne `null` si le format est invalide.
+ * Aucune date n’est construite : seul le texte du mois est lu.
+ */
+export function formatCalendarMonthFr(month: string): string | null {
+  const match = CALENDAR_MONTH_PATTERN.exec(month);
+  if (!match) {
+    return null;
+  }
+  const monthIndex = Number(match[2]) - 1;
+  return CALENDAR_MONTHS_FR[monthIndex] ?? null;
 }
 
 // ---------------------------------------------------------------------------
@@ -619,7 +693,7 @@ export const MAX_ATTACHMENT_SIZE_BYTES = 20 * 1024 * 1024;
 
 /**
  * Taille max technique d’une archive d’import (2 Gio) — pas de limite métier plus basse pour l’instant.
- * Utilisée par le plugin multipart global pour `POST /api/import` (jalon Import I3).
+ * Utilisée par le plugin multipart global pour `POST /api/import`.
  */
 export const MAX_IMPORT_ARCHIVE_SIZE_BYTES = 2 * 1024 * 1024 * 1024;
 
@@ -629,7 +703,7 @@ export const MAX_IMPORT_ARCHIVE_SIZE_BYTES = 2 * 1024 * 1024 * 1024;
  */
 export const MAX_ATTACHMENT_FILES_PER_REQUEST = 10;
 
-/** Réponse JSON de succès après restauration ZIP (`POST /api/import`, jalon Import I3). */
+/** Réponse JSON de succès après restauration ZIP (`POST /api/import`). */
 export interface ImportArchiveResponse {
   ok: true;
 }
@@ -790,7 +864,7 @@ export interface CreateTraceabilityDossierInput {
 }
 
 // ---------------------------------------------------------------------------
-// Sauvegardes automatiques du poste (jalon L3)
+// Sauvegardes automatiques du poste
 // Réglages dans config.json, hors de la base et hors du ZIP (R3).
 // ---------------------------------------------------------------------------
 
